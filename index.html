@@ -42,7 +42,7 @@ main{max-width:1280px;margin:auto;padding:24px}
 @media(max-width:960px){.grid{grid-template-columns:1fr}}
 .card{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:20px}
 .card+.card{margin-top:16px}
-.sticky{position:sticky;top:84px}
+@media(min-width:961px){.sticky{position:sticky;top:84px}}
 h1{font-size:26px;margin:0 0 4px;letter-spacing:-.01em}
 h2{font-size:15px;margin:0 0 12px;text-transform:uppercase;letter-spacing:.1em;color:var(--sage)}
 h3{font-size:16px;margin:16px 0 8px}
@@ -106,6 +106,12 @@ tfoot td{font-weight:600;border:0}
 .loading .spin{display:inline-block}
 @keyframes s{to{transform:rotate(360deg)}}
 .hide{display:none!important}
+table.edit input{padding:6px 8px;border-radius:8px}
+table.edit input.num{width:76px;text-align:right}
+table.edit td{padding:5px 4px}
+table.edit td:first-child{min-width:170px}
+.grid>*{min-width:0}
+@media(max-width:640px){table.edit td:first-child{min-width:140px}table.edit input.num{width:62px}}
 .tag.ia{border-color:var(--sage-dk);color:var(--sage);background:rgba(63,93,78,.25)}
 h2 .tag{text-transform:none;letter-spacing:0}
 .bigspin{width:34px;height:34px;margin:0 auto 16px;border:3px solid var(--line);border-top-color:var(--sage);border-radius:50%;animation:s 1s linear infinite}
@@ -199,9 +205,18 @@ h2 .tag{text-transform:none;letter-spacing:0}
           <div id="estimacion"></div>
         </div>
 
-        <!-- 4. Propuesta -->
+        <!-- 4. Correcciones -->
         <div class="card">
-          <h2>4 · Propuesta lista para enviar</h2>
+          <h2>4 · ¿Algo no está bien?</h2>
+          <p class="note">Escribe lo que cambiarías, como se lo dirías a una persona. La IA rehace el análisis y la propuesta con tus indicaciones.</p>
+          <textarea id="feedback" style="min-height:100px" placeholder="Ej.: el precio está bajo, súbelo a USD 1.200 · no uses n8n, el cliente ya usa Make · agrega una fase de diseño · el plazo real es de 10 días · quita la pregunta sobre el calendario"></textarea>
+          <div class="btns"><button class="btn pri" id="btnCorregir"><span class="spin"></span>Corregir con IA</button></div>
+          <p class="note" id="corrNota"></p>
+        </div>
+
+        <!-- 5. Propuesta -->
+        <div class="card">
+          <h2>5 · Propuesta lista para enviar</h2>
           <p class="note">Puedes editarla aquí mismo antes de copiarla. Los campos «Valor» y «Plazo» del formulario de Workana van aparte:</p>
           <div class="two">
             <div class="copybox"><span class="note">Valor a ofertar</span><b id="cbValor"></b><button class="btn sm" data-copy="cbValor">Copiar</button></div>
@@ -593,7 +608,7 @@ function planDays(A){
 
 // ---------- Redacción de la propuesta ----------
 function buildProposal(A){
-  const c=A.cat, plan=planDays(A);
+  const c=A.cat, plan=A.plan||planDays(A);
   const saludo = A.cliente? `Hola, ${A.cliente}:` : 'Hola:';
   const feats = A.mods.map(m=>m.label);
   const precio = A.offer!=null? money(A.offer) : `${money(S.tarifa/(1-S.comision/100))} por hora (estimación: ${A.workH} horas)`;
@@ -691,11 +706,7 @@ function render(VM){
   $('#fuente').className = 'tag'+(VM.src==='ia'?' ia':'');
   $('#verdict').className='verdict '+VM.verdict;
   $('#verdict').innerHTML=`<span class="dot"></span><div><b>${esc(VM.vTitle)}</b><p>${esc(VM.vMsg)}</p></div>`;
-  $('#kpis').innerHTML=`
-    <div class="kpi"><span>Encaje</span><b>${VM.score}/100</b><div class="meter"><i style="width:${VM.score}%"></i></div></div>
-    <div class="kpi"><span>Viabilidad</span><b>${esc(VM.viab)}</b><em>${esc(VM.tipo)}</em></div>
-    <div class="kpi"><span>Oferta sugerida</span><b>${VM.offer!=null?money(VM.offer):'Por hora'}</b><em>${SCOPE[VM.scope]||''}</em></div>
-    <div class="kpi"><span>Plazo</span><b>${VM.days} días</b><em>hábiles · ${VM.workH} h de trabajo</em></div>`;
+  renderKpis();
   $('#resumen').innerHTML = VM.resumen? `<h3>Lo que el cliente realmente necesita</h3><p>${esc(VM.resumen)}</p>` : '';
   const ico={g:'✓',w:'!',r:'✕'};
   $('#senales').innerHTML = VM.senales.map(([c,t])=>`<li class="${c}"><span class="i">${ico[c]}</span><span>${esc(t)}</span></li>`).join('') || `<li class="w"><span class="i">!</span><span>Sin señales destacables en el texto.</span></li>`;
@@ -709,20 +720,110 @@ function render(VM){
     ${R.riesgos?`<h3>Riesgos y cómo evitarlos</h3><p>${esc(R.riesgos)}</p>`:''}
     ${VM.tags.length?`<h3>Requisitos detectados que suman trabajo</h3><div class="tags">${VM.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>`:''}`;
 
-  $('#estimacion').innerHTML=`
-    <table><thead><tr><th>Fase</th><th class="n">Horas</th><th class="n">Días</th></tr></thead><tbody>
-    ${VM.fases.map(p=>`<tr><td>${esc(p.name)}</td><td class="n">${p.h}</td><td class="n">${p.start==null?'—':p.start===p.end?p.start:p.start+'–'+p.end}</td></tr>`).join('')}
-    </tbody><tfoot><tr><td>Total${VM.totalNote}</td><td class="n">${VM.workH} h</td><td class="n">${VM.days}</td></tr></tfoot></table>
-    <div class="two" style="margin-top:16px">
-      <div><h3>Cálculo del precio</h3><p class="note">${esc(VM.precioNote)}</p></div>
-      <div><h3>Frente al presupuesto del cliente</h3><p class="note">${esc(VM.budgetNote)}</p></div>
-    </div>`;
-
-  $('#cbValor').textContent = VM.offer!=null? String(Math.round(VM.offer)) : String(Math.round(S.tarifa/(1-S.comision/100)))+' /h';
-  $('#cbPlazo').textContent = `${VM.days} días`;
+  renderEst();
   $('#propuesta').value = VM.propuesta; count();
   $('#iaNota').textContent = VM.src==='ia' ? 'Análisis y propuesta hechos con IA. Revísala antes de enviarla.' : (S.key? '' : 'Para que la IA analice y redacte, añade tu clave de la API de Anthropic en Ajustes.');
 }
+
+// ---------- Valores editables ----------
+function renderKpis(){
+  const VM=CURRENT;
+  $('#kpis').innerHTML=`
+    <div class="kpi"><span>Encaje</span><b>${VM.score}/100</b><div class="meter"><i style="width:${VM.score}%"></i></div></div>
+    <div class="kpi"><span>Viabilidad</span><b>${esc(VM.viab)}</b><em>${esc(VM.tipo)}</em></div>
+    <div class="kpi"><span>Oferta</span><b>${VM.offer!=null?money(VM.offer):'Por hora'}</b><em>${VM.editado?'Editada por ti':SCOPE[VM.scope]||''}</em></div>
+    <div class="kpi"><span>Plazo</span><b>${VM.days} días</b><em>hábiles · ${VM.workH} h de trabajo</em></div>`;
+  $('#cbValor').textContent = VM.offer!=null? String(Math.round(VM.offer)) : String(Math.round(S.tarifa/(1-S.comision/100)))+' /h';
+  $('#cbPlazo').textContent = `${VM.days} días`;
+}
+function renderEst(){
+  const VM=CURRENT;
+  $('#estimacion').innerHTML=`
+    <p class="note">Todo lo de esta sección es editable: nombres de fase, horas, días, precio y plazo.</p>
+    <div style="overflow:auto"><table class="edit"><thead><tr><th>Fase</th><th class="n">Horas</th><th class="n">Día inicio</th><th class="n">Día fin</th><th></th></tr></thead><tbody>
+    ${VM.fases.map((p,i)=>`<tr><td><input data-i="${i}" data-f="name" value="${esc(p.name)}"></td>
+      <td class="n"><input class="num" type="number" min="0" data-i="${i}" data-f="h" value="${p.h}"></td>
+      <td class="n"><input class="num" type="number" min="1" data-i="${i}" data-f="start" value="${p.start??''}"></td>
+      <td class="n"><input class="num" type="number" min="1" data-i="${i}" data-f="end" value="${p.end??''}"></td>
+      <td><button class="btn sm" data-delfase="${i}" title="Quitar fase">✕</button></td></tr>`).join('')}
+    </tbody><tfoot><tr><td>Total${VM.totalNote||''}</td><td class="n" id="totH">${VM.workH} h</td><td colspan="3"></td></tr></tfoot></table></div>
+    <div class="btns" style="margin-top:10px">
+      <button class="btn sm" id="btnAddFase">+ Agregar fase</button>
+      <button class="btn sm" id="btnRecalc">Recalcular precio y plazo con estas horas</button>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <div><label for="est_precio">Precio a ofertar (USD)</label><input type="number" min="0" id="est_precio" value="${VM.offer??''}" placeholder="Vacío = por hora"></div>
+      <div><label for="est_dias">Plazo (días hábiles)</label><input type="number" min="1" id="est_dias" value="${VM.days}"></div>
+    </div>
+    <div class="two" style="margin-top:16px">
+      <div><h3>Cálculo del precio</h3><p class="note">${esc(VM.precioNote)}</p></div>
+      <div><h3>Frente al presupuesto del cliente</h3><p class="note">${esc(VM.budgetNote)}</p></div>
+    </div>
+    <div class="btns"><button class="btn pri" id="btnActProp">Pasar estos valores a la propuesta</button></div>
+    <p class="note" id="estNota"></p>`;
+}
+function totalHoras(){ CURRENT.workH=CURRENT.fases.reduce((s,f)=>s+(+f.h||0),0); const t=$('#totH'); if(t) t.textContent=CURRENT.workH+' h'; }
+function marcarEditado(){ CURRENT.editado=true; renderKpis(); $('#estNota').textContent='Cambiaste valores: pulsa «Pasar estos valores a la propuesta» para que el texto los use.'; }
+document.addEventListener('input',e=>{
+  if(!CURRENT) return;
+  const el=e.target;
+  if(el.dataset.f){ const f=CURRENT.fases[+el.dataset.i]; f[el.dataset.f]= el.dataset.f==='name'? el.value : (el.value===''?null:+el.value); if(el.dataset.f==='h') totalHoras(); renderKpis(); marcarEditado(); }
+  if(el.id==='est_precio'){ CURRENT.offer= el.value===''? null : +el.value; renderKpis(); marcarEditado(); }
+  if(el.id==='est_dias'){ CURRENT.days= Math.max(1,+el.value||1); renderKpis(); marcarEditado(); }
+});
+document.addEventListener('click',e=>{
+  if(!CURRENT) return;
+  const t=e.target;
+  if(t.dataset.delfase!=null){ CURRENT.fases.splice(+t.dataset.delfase,1); totalHoras(); renderEst(); renderKpis(); marcarEditado(); }
+  if(t.id==='btnAddFase'){ CURRENT.fases.push({name:'Nueva fase',h:2,start:CURRENT.days,end:CURRENT.days}); totalHoras(); renderEst(); renderKpis(); marcarEditado(); }
+  if(t.id==='btnRecalc'){ recalcular(); }
+  if(t.id==='btnActProp'){ actualizarPropuesta(); }
+});
+function recalcular(){
+  const VM=CURRENT; totalHoras(); const h=VM.workH;
+  VM.offer=round(h*S.tarifa*(1+S.riesgo/100)/(1-S.comision/100));
+  VM.days=Math.max(2,Math.ceil(h/S.hpd*1.2));
+  let acc=0; const fs=VM.fases.filter(f=>+f.h>0);
+  fs.forEach((f,i)=>{ f.start=Math.floor(acc/h*VM.days)+1; acc+=+f.h; f.end= i===fs.length-1? VM.days : Math.max(f.start,Math.round(acc/h*VM.days)); });
+  VM.precioNote=`${h} h × ${money(S.tarifa)}/h + ${S.riesgo}% de colchón, ajustado por la comisión de Workana (${S.comision}%) = ${money(VM.offer)}. Plazo: ${h} h a ${S.hpd} h por día + 20% de margen.`;
+  renderEst(); renderKpis(); marcarEditado(); toast('Precio y plazo recalculados');
+}
+// Lleva los valores editados al texto de la propuesta (con IA si hay clave; si no, con la plantilla)
+function actualizarPropuesta(){
+  const VM=CURRENT;
+  if(S.key){ redactarIA(); $('#propuesta').scrollIntoView({behavior:'smooth',block:'center'}); return; }
+  const A=VM.A||analisisLocal(); if(!A) return;
+  const A2=Object.assign({},A,{offer:VM.offer, days:VM.days, workH:VM.workH, phases:VM.fases.map(f=>({name:f.name,h:+f.h||0})), plan:VM.fases.filter(f=>f.start!=null).map(f=>({name:f.name,h:+f.h||0,start:f.start,end:f.end??f.start}))});
+  VM.propuesta=buildProposal(A2); $('#propuesta').value=VM.propuesta; count(); toast('Propuesta actualizada');
+  $('#estNota').textContent='';
+}
+
+// ---------- Correcciones con IA ----------
+async function corregirIA(){
+  const fb=$('#feedback').value.trim();
+  if(!CURRENT) return;
+  if(!fb){ toast('Escribe qué quieres cambiar'); $('#feedback').focus(); return; }
+  if(!S.key){ toast('Añade tu clave de la API en Ajustes'); showView('ajustes'); return; }
+  const VM=CURRENT, A=VM.A||analisisLocal(); if(!A) return;
+  const btn=$('#btnCorregir'); btn.classList.add('loading'); btn.disabled=true; $('#corrNota').textContent='La IA está rehaciendo el análisis con tus correcciones… (alrededor de un minuto)';
+  const actual={veredicto:VM.verdict, veredicto_titulo:VM.vTitle, encaje:VM.score, viabilidad:VM.viab, tipo_proyecto:VM.tipo, lo_que_realmente_necesita:VM.resumen, ruta:VM.ruta, alcance:VM.scope,
+    fases:VM.fases.map(f=>({nombre:f.name,horas:+f.h||0,dia_inicio:f.start,dia_fin:f.end})), precio_usd:VM.offer, plazo_dias_habiles:VM.days, propuesta:$('#propuesta').value};
+  const user=userAnalisis(A)+`
+
+ANÁLISIS ACTUAL (incluye los valores que ${S.nombre} editó a mano: respétalos salvo que sus correcciones digan otra cosa):
+${JSON.stringify(actual,null,1)}
+
+CORRECCIONES DE ${S.nombre.toUpperCase()} (tienen prioridad sobre todo lo demás; aplícalas en el análisis y en la propuesta):
+${fb}`;
+  try{
+    const R=await llamarClaude(systemAnalisis(),user,ANALISIS_SCHEMA);
+    const nv=vmFromAI(A,R); render(nv); $('#feedback').value=fb;
+    $('#corrNota').textContent='Correcciones aplicadas. Si algo sigue sin convencerte, escríbelo y vuelve a pulsar «Corregir con IA».';
+    toast('Correcciones aplicadas');
+  }catch(e){ $('#corrNota').textContent='No se pudo corregir con IA: '+e.message; }
+  finally{ btn.classList.remove('loading'); btn.disabled=false; }
+}
+
 function count(){const v=$('#propuesta').value; $('#contador').textContent=`${v.length.toLocaleString('es-ES')} caracteres · ${v.trim().split(/\s+/).length} palabras`;}
 
 // ---------- IA (Claude): análisis completo + propuesta ----------
@@ -785,17 +886,13 @@ async function llamarClaude(system,user,schema){
 function analisisLocal(){
   const text=$('#aviso').value.trim();
   if(text.length<20){toast('Pega el aviso completo');return null;}
+  if(!CURRENT||CURRENT.text!==text){ $('#feedback').value=''; $('#corrNota').textContent=''; }
   return analyze(text,{presu:$('#presu').value, tipo:$('#tipo').value, cliente:$('#cliente').value});
 }
 function runLocal(){const A=analisisLocal(); if(A){render(vmFromLocal(A)); window.scrollTo({top:0,behavior:'smooth'});}}
 
-async function analizarIA(){
-  if(!S.key){ toast('Añade tu clave de la API en Ajustes'); showView('ajustes'); $('#s_key').focus(); return; }
-  const A=analisisLocal(); if(!A) return;
-  const btn=$('#btnAnalizar'); btn.classList.add('loading'); btn.disabled=true;
-  $('#vacio').classList.add('hide'); $('#out').classList.add('hide'); $('#cargando').classList.remove('hide');
-  window.scrollTo({top:0,behavior:'smooth'});
-  const system=`Eres ${S.nombre}, ${S.cargo} de ${S.marca} (${S.web}). ${S.bio}
+function systemAnalisis(){
+  return `Eres ${S.nombre}, ${S.cargo} de ${S.marca} (${S.web}). ${S.bio}
 ${servicios()}
 
 Tu tarea: analizar un proyecto publicado en Workana como lo haría una consultora con experiencia, decidir si conviene postular, diseñar la forma más fácil, factible y realizable de hacerlo, estimar horas, precio y plazo, y redactar una propuesta convincente que transmita confianza.
@@ -815,7 +912,9 @@ Reglas de la propuesta (campo "propuesta"):
 ${reglasPropuesta()}
 - El precio, el plazo, las fases y las preguntas de la propuesta deben coincidir exactamente con los del análisis.
 - Todos los textos en español.`;
-  const user=`AVISO DE WORKANA${A.cliente?` (el cliente se llama ${A.cliente})`:''}:
+}
+function userAnalisis(A){
+  return `AVISO DE WORKANA${A.cliente?` (el cliente se llama ${A.cliente})`:''}:
 """
 ${A.text}
 """
@@ -823,6 +922,15 @@ ${A.text}
 Presupuesto indicado: ${A.budget? (A.budget.hourly?'por hora':`USD ${A.budget.min||0} a ${A.budget.max?'USD '+A.budget.max:'sin tope'}`) : 'no indicado'}.
 
 Estimación de referencia de mi motor de reglas (puedes corregirla si el aviso lo justifica): tipo ${A.cat.name}; ${A.hours} horas para el alcance completo; precio completo ${money(A.priceFull)}; oferta sugerida ${A.offer!=null?money(A.offer):'por hora'} (${SCOPE[A.scope]}); ${A.days} días hábiles. Señales detectadas: ${[...A.greens,...A.warns,...A.reds].join(' | ')||'ninguna'}.`;
+}
+
+async function analizarIA(){
+  if(!S.key){ toast('Añade tu clave de la API en Ajustes'); showView('ajustes'); $('#s_key').focus(); return; }
+  const A=analisisLocal(); if(!A) return;
+  const btn=$('#btnAnalizar'); btn.classList.add('loading'); btn.disabled=true;
+  $('#vacio').classList.add('hide'); $('#out').classList.add('hide'); $('#cargando').classList.remove('hide');
+  window.scrollTo({top:0,behavior:'smooth'});
+  const system=systemAnalisis(), user=userAnalisis(A);
   try{
     const R=await llamarClaude(system,user,ANALISIS_SCHEMA);
     render(vmFromAI(A,R)); toast('Análisis con IA listo');
@@ -939,6 +1047,7 @@ $('#btnRegen').onclick=()=>{if(CURRENT){$('#propuesta').value=CURRENT.propuesta;
 $('#btnTxt').onclick=()=>{const b=new Blob([$('#propuesta').value],{type:'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='propuesta-'+(CURRENT?.title||'workana').toLowerCase().replace(/[^a-z0-9áéíóúñ]+/gi,'-').slice(0,40)+'.txt';a.click();};
 $('#btnGuardar').onclick=guardar;
 $('#btnIA').onclick=redactarIA;
+$('#btnCorregir').onclick=corregirIA;
 $('#propuesta').oninput=count;
 $('#btnGuardarAjustes').onclick=saveSettings;
 $('#btnExport').onclick=()=>{const b=new Blob([JSON.stringify(getH(),null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='historial-workana.json';a.click();};
