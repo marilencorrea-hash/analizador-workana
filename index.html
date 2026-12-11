@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ImpulsoHub · Analizador de proyectos Workana</title>
+<meta name="theme-color" content="#0C0E0D">
+<meta name="description" content="Analiza proyectos de Workana con IA, calcula precio y plazo y redacta la propuesta.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Analizador Workana">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0C0E0D; --bg2:#111413; --card:#151917; --line:#34383A;
+  --text:#EDEEE8; --muted:#A9ADA6; --sage:#9DBCA8; --sage2:#7A9C87; --sage-dk:#3F5D4E; --sage-lt:#D9E2DA;
+  --warn:#E3B36B; --bad:#E07A6E; --good:#9DBCA8;
+  --r:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:'Space Grotesk',system-ui,sans-serif;font-size:15px;line-height:1.5}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+a{color:var(--sage)}
+header{position:sticky;top:0;z-index:10;background:rgba(12,14,13,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar{max-width:1280px;margin:auto;display:flex;align-items:center;gap:24px;padding:14px 24px}
+.logo{font-weight:700;letter-spacing:.14em;font-size:18px}
+.logo .o{color:var(--sage)}
+#btnInstalar{margin-left:auto}
+#btnInstalar:not(.hide)+nav{margin-left:0}
+@media(max-width:640px){.bar{flex-wrap:wrap;gap:10px;padding:12px 16px}nav{margin-left:0;width:100%}nav button{flex:1;padding:8px 6px}main{padding:16px}.logo small{display:none}.sticky{position:static}.btns .btn{flex:1 1 auto}.row{flex-direction:column;gap:0}h1{font-size:22px}}
+@media(display-mode:standalone){#btnInstalar{display:none!important}}
+.logo small{display:block;font-weight:400;letter-spacing:.02em;font-size:12px;color:var(--muted)}
+nav{display:flex;gap:6px;margin-left:auto}
+nav button{background:none;border:1px solid transparent;padding:8px 14px;border-radius:999px;cursor:pointer;color:var(--muted)}
+nav button.on{border-color:var(--sage-dk);color:var(--text);background:var(--bg2)}
+main{max-width:1280px;margin:auto;padding:24px}
+.view{display:none}.view.on{display:block}
+.grid{display:grid;grid-template-columns:minmax(320px,420px) 1fr;gap:24px;align-items:start}
+@media(max-width:960px){.grid{grid-template-columns:1fr}}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:20px}
+.card+.card{margin-top:16px}
+.sticky{position:sticky;top:84px}
+h1{font-size:26px;margin:0 0 4px;letter-spacing:-.01em}
+h2{font-size:15px;margin:0 0 12px;text-transform:uppercase;letter-spacing:.1em;color:var(--sage)}
+h3{font-size:16px;margin:16px 0 8px}
+p.lead{color:var(--muted);margin:0 0 16px}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--sage2)}
+textarea{resize:vertical;min-height:120px}
+#aviso{min-height:260px}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;padding:11px 16px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--sage2)}
+.btn.pri{background:var(--sage);color:#0C0E0D;border-color:var(--sage);font-weight:600}
+.btn.pri:hover{background:var(--sage-lt)}
+.btn:disabled{opacity:.7;cursor:wait}
+.btn:not(.pri) .spin{border-color:var(--sage);border-top-color:transparent}
+.btn.sm{padding:7px 12px;font-size:13px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.empty{text-align:center;padding:60px 20px;color:var(--muted)}
+.empty b{display:block;color:var(--text);font-size:18px;margin-bottom:6px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.kpi span{display:block;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.kpi b{display:block;font-size:24px;margin-top:4px}
+.kpi em{font-style:normal;font-size:12px;color:var(--muted)}
+.verdict{display:flex;gap:16px;align-items:center;padding:16px;border-radius:12px;margin-bottom:16px;border:1px solid}
+.verdict .dot{width:12px;height:12px;border-radius:50%;flex:none}
+.verdict.go{border-color:var(--sage-dk);background:rgba(63,93,78,.25)}.verdict.go .dot{background:var(--good)}
+.verdict.maybe{border-color:#6b5733;background:rgba(227,179,107,.08)}.verdict.maybe .dot{background:var(--warn)}
+.verdict.no{border-color:#6b3a34;background:rgba(224,122,110,.08)}.verdict.no .dot{background:var(--bad)}
+.verdict b{font-size:17px}.verdict p{margin:2px 0 0;color:var(--muted)}
+.meter{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin-top:8px}
+.meter i{display:block;height:100%;background:var(--sage)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.sig{list-style:none;padding:0;margin:0}
+.sig li{padding:8px 0;border-bottom:1px dashed var(--line);display:flex;gap:10px}
+.sig li:last-child{border:0}
+.sig .i{flex:none;width:20px;text-align:center}
+.g .i{color:var(--good)}.r .i{color:var(--bad)}.w .i{color:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+td.n,th.n{text-align:right}
+tfoot td{font-weight:600;border:0}
+.route{border-left:3px solid var(--sage);padding:4px 0 4px 14px;margin:8px 0}
+.note{font-size:13px;color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:700px){.two{grid-template-columns:1fr}}
+#propuesta{min-height:520px;font-size:14px;line-height:1.6}
+.copybox{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px}
+.copybox b{flex:1}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--sage);color:#0C0E0D;padding:10px 18px;border-radius:999px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;z-index:50}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.hist{width:100%}
+.hist td{vertical-align:middle}
+.hist select{width:auto;padding:6px 8px}
+.pill{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--card);border:1px solid var(--line)}
+.spin{width:16px;height:16px;border:2px solid #0C0E0D;border-top-color:transparent;border-radius:50%;animation:s 1s linear infinite;display:none}
+.loading .spin{display:inline-block}
+@keyframes s{to{transform:rotate(360deg)}}
+.hide{display:none!important}
+.tag.ia{border-color:var(--sage-dk);color:var(--sage);background:rgba(63,93,78,.25)}
+h2 .tag{text-transform:none;letter-spacing:0}
+.bigspin{width:34px;height:34px;margin:0 auto 16px;border:3px solid var(--line);border-top-color:var(--sage);border-radius:50%;animation:s 1s linear infinite}
+#resumen p{margin:0}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bar">
+    <div class="logo">IMPULS<span class="o">O</span>HUB<small>Analizador de proyectos Workana</small></div>
+    <button class="btn sm pri hide" id="btnInstalar" title="Instalar como app">Instalar app</button>
+    <nav>
+      <button data-v="analizar" class="on">Analizar</button>
+      <button data-v="historial">Historial</button>
+      <button data-v="ajustes">Ajustes</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+<!-- ============ ANALIZAR ============ -->
+<section id="v-analizar" class="view on">
+  <div class="grid">
+    <div class="sticky">
+      <div class="card">
+        <h1>Nuevo proyecto</h1>
+        <p class="lead">Pega el aviso completo de Workana (título, descripción, presupuesto). Lo demás lo detecto yo.</p>
+        <label for="aviso">Aviso del proyecto</label>
+        <textarea id="aviso" placeholder="Ej.: Necesito una landing page para mi clínica estética con formulario y botón de WhatsApp...&#10;&#10;Presupuesto: USD 250 - 500"></textarea>
+        <div class="row">
+          <div>
+            <label for="presu">Presupuesto del cliente</label>
+            <select id="presu">
+              <option value="auto">Detectar del texto</option>
+              <option value="0-50">Menos de USD 50</option>
+              <option value="50-100">USD 50 – 100</option>
+              <option value="100-250">USD 100 – 250</option>
+              <option value="250-500">USD 250 – 500</option>
+              <option value="500-1000">USD 500 – 1.000</option>
+              <option value="1000-3000">USD 1.000 – 3.000</option>
+              <option value="3000-0">Más de USD 3.000</option>
+              <option value="hora">Por hora</option>
+              <option value="none">No indicado</option>
+            </select>
+          </div>
+          <div>
+            <label for="cliente">Nombre del cliente</label>
+            <input id="cliente" placeholder="Opcional">
+          </div>
+        </div>
+        <label for="tipo">Tipo de proyecto</label>
+        <select id="tipo"><option value="auto">Detectar automáticamente</option></select>
+        <div class="btns">
+          <button class="btn pri" id="btnAnalizar"><span class="spin"></span>Analizar con IA</button>
+          <button class="btn" id="btnRapido">Análisis rápido (sin IA)</button>
+          <button class="btn" id="btnEjemplo">Cargar ejemplo</button>
+          <button class="btn" id="btnLimpiar">Limpiar</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="resultado">
+      <div class="card empty" id="vacio">
+        <b>Todavía no hay nada que analizar</b>
+        Pega un aviso de Workana y pulsa «Analizar con IA». Verás si conviene postular, la ruta más simple para hacerlo, el precio, el plazo y la propuesta lista para enviar.
+      </div>
+
+      <div class="card empty hide" id="cargando"><div class="bigspin"></div><b>La IA está analizando el proyecto…</b>Lee el aviso, decide si conviene postular, diseña la ruta más simple, calcula precio y plazo y redacta la propuesta. Tarda alrededor de un minuto.</div>
+
+      <div id="out" class="hide">
+        <!-- 1. Veredicto -->
+        <div class="card">
+          <h2 style="display:flex;justify-content:space-between;align-items:center;gap:8px">1 · Diagnóstico <span id="fuente" class="tag"></span></h2>
+          <div id="verdict" class="verdict"></div>
+          <div class="kpis" id="kpis"></div>
+          <div id="resumen"></div>
+          <h3>Señales del aviso</h3>
+          <ul class="sig" id="senales"></ul>
+        </div>
+
+        <!-- 2. Ruta -->
+        <div class="card">
+          <h2>2 · La ruta más fácil, factible y realizable</h2>
+          <div id="ruta"></div>
+        </div>
+
+        <!-- 3. Estimación -->
+        <div class="card">
+          <h2>3 · Estimación de horas, precio y plazo</h2>
+          <div id="estimacion"></div>
+        </div>
+
+        <!-- 4. Propuesta -->
+        <div class="card">
+          <h2>4 · Propuesta lista para enviar</h2>
+          <p class="note">Puedes editarla aquí mismo antes de copiarla. Los campos «Valor» y «Plazo» del formulario de Workana van aparte:</p>
+          <div class="two">
+            <div class="copybox"><span class="note">Valor a ofertar</span><b id="cbValor"></b><button class="btn sm" data-copy="cbValor">Copiar</button></div>
+            <div class="copybox"><span class="note">Plazo</span><b id="cbPlazo"></b><button class="btn sm" data-copy="cbPlazo">Copiar</button></div>
+          </div>
+          <label for="propuesta">Texto de la propuesta</label>
+          <textarea id="propuesta"></textarea>
+          <div class="note" id="contador"></div>
+          <div class="btns">
+            <button class="btn pri" id="btnCopiar">Copiar propuesta</button>
+            <button class="btn" id="btnIA"><span class="spin"></span>Reescribir propuesta con IA</button>
+            <button class="btn" id="btnRegen">Restaurar propuesta original</button>
+            <button class="btn" id="btnTxt">Descargar .txt</button>
+            <button class="btn" id="btnGuardar">Guardar en historial</button>
+          </div>
+          <p class="note" id="iaNota"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ HISTORIAL ============ -->
+<section id="v-historial" class="view">
+  <div class="card">
+    <h1>Historial de postulaciones</h1>
+    <p class="lead">Lleva el control de a qué proyectos postulaste y cuáles ganaste. Se guarda solo en este navegador.</p>
+    <div id="histStats" class="kpis" style="margin-bottom:16px"></div>
+    <div style="overflow:auto"><table class="hist" id="histTabla"></table></div>
+    <div class="btns"><button class="btn sm" id="btnExport">Exportar historial (.json)</button></div>
+  </div>
+</section>
+
+<!-- ============ AJUSTES ============ -->
+<section id="v-ajustes" class="view">
+  <div class="grid">
+    <div class="card">
+      <h1>Tus datos</h1>
+      <p class="lead">Se usan para firmar y calcular cada propuesta.</p>
+      <label>Nombre</label><input id="s_nombre">
+      <label>Cargo</label><input id="s_cargo">
+      <label>Marca</label><input id="s_marca">
+      <label>Web / portfolio</label><input id="s_web">
+      <label>Frase de presentación (qué haces)</label><textarea id="s_bio" style="min-height:90px"></textarea>
+      <label>Trato al cliente</label>
+      <select id="s_trato"><option value="usted">Usted (formal)</option><option value="tu">Tú (cercano)</option></select>
+    </div>
+    <div>
+      <div class="card">
+        <h2>Precios</h2>
+        <div class="row">
+          <div><label>Tarifa por hora (USD)</label><input id="s_tarifa" type="number" min="5"></div>
+          <div><label>Horas productivas por día</label><input id="s_hpd" type="number" min="1" max="12"></div>
+        </div>
+        <div class="row">
+          <div><label>Colchón de riesgo (%)</label><input id="s_riesgo" type="number" min="0" max="100"></div>
+          <div><label>Comisión de Workana (%)</label><input id="s_comision" type="number" min="0" max="40"></div>
+        </div>
+        <p class="note">El precio sugerido ya incluye la comisión, para que lo que recibas sea tu tarifa real. Revisa en Workana el porcentaje de tu plan.</p>
+        <div class="row">
+          <div><label>Rondas de revisión incluidas</label><input id="s_rondas" type="number" min="0"></div>
+          <div><label>Días de soporte tras la entrega</label><input id="s_soporte" type="number" min="0"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Redacción con IA (opcional)</h2>
+        <p class="note">Con una clave de la API de Anthropic, Claude analiza cada aviso (si conviene postular, la ruta más simple, precio, plazo, riesgos) y redacta la propuesta a medida. Cada análisis cuesta unos pocos centavos de dólar. La clave queda guardada solo en este navegador. Sin clave, puedes usar el «Análisis rápido (sin IA)».</p>
+        <label>Clave de la API de Anthropic</label><input id="s_key" type="password" placeholder="sk-ant-...">
+        <label>Modelo</label>
+        <select id="s_model"><option value="claude-opus-5-5">Claude Opus 5.5 (mejor redacción)</option><option value="claude-sonnet-5-5">Claude Sonnet 5.5 (más económico)</option></select>
+      </div>
+      <div class="btns"><button class="btn pri" id="btnGuardarAjustes">Guardar ajustes</button></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   ImpulsoHub · Analizador Workana
+   Todo el "motor" está separado de la interfaz (CATS, MODS, analyze,
+   buildProposal) para poder llevarlo tal cual a una app (React/Next.js).
+   ===================================================================== */
+
+// ---------- Configuración por defecto ----------
+const DEFAULTS = {
+  nombre:'Marilen Correa', cargo:'CEO', marca:'ImpulsoHub', web:'www.impulsohubmkt.com',
+  bio:'En ImpulsoHub construimos sistemas digitales para negocios: webs que convierten, automatizaciones y agentes de inteligencia artificial que atienden, califican y dan seguimiento a los clientes sin trabajo manual.',
+  trato:'usted', tarifa:25, hpd:5, riesgo:15, comision:20, rondas:2, soporte:30,
+  key:'', model:'claude-opus-5-5'
+};
+const LS_S='ih_workana_ajustes', LS_H='ih_workana_historial';
+// Almacenamiento seguro: si el navegador bloquea localStorage, se guarda en memoria y se avisa
+const MEM={}; let STORAGE_OK=true;
+try{ localStorage.setItem('__t','1'); localStorage.removeItem('__t'); }catch(e){ STORAGE_OK=false; }
+const store={ get:k=> STORAGE_OK? localStorage.getItem(k) : (MEM[k]??null), set:(k,v)=>{ if(STORAGE_OK) localStorage.setItem(k,v); else MEM[k]=v; } };
+let S = Object.assign({}, DEFAULTS, JSON.parse(store.get(LS_S)||'{}'));
+
+// ---------- Tipos de proyecto ----------
+// fit: qué tan alineado está con los servicios de ImpulsoHub (0-100)
+const CATS = {
+  landing:{name:'Landing page / sitio web', short:'una landing page o sitio web', fit:95,
+    kw:['landing','página web','pagina web','sitio web','web corporativa','wordpress','wix','webflow','framer','one page','onepage','página de aterrizaje','rediseño','rediseñar','sitio','web para','elementor'],
+    goal:'convierta visitas en contactos y clientes',
+    phases:[['Descubrimiento y arquitectura del sitio',3],['Textos persuasivos y diseño visual',8],['Desarrollo responsive (móvil primero)',10],['SEO técnico, formularios y analítica',4],['Pruebas, ajustes y publicación',3]],
+    stack:'Next.js o Framer, publicado en Vercel o en su hosting actual (WordPress si ya lo usa)',
+    route:'Partir de una estructura de conversión ya probada (propuesta de valor → beneficios → prueba social → llamada a la acción) con componentes reutilizables, en lugar de diseñar desde cero. La IA acelera textos e imágenes, y todo se publica directo en su dominio.',
+    cut:'Lanzar primero la página principal con un solo objetivo de conversión; blog, idiomas y secciones extra quedan para una segunda etapa.',
+    deliver:['Sitio responsive publicado en su dominio','Formulario y botón de WhatsApp conectados','SEO básico y Google Analytics instalados','Accesos y propiedad total del sitio','Video tutorial para editar contenidos'],
+    questions:['¿Cuál es la acción principal que debe hacer el visitante: escribir por WhatsApp, llamar, comprar o agendar?','¿Ya cuenta con dominio, hosting, logo y textos, o los preparamos nosotros?','¿Tiene dos o tres sitios de referencia que le gusten, y qué le gusta de ellos?']},
+  ecommerce:{name:'Tienda online', short:'una tienda online', fit:80,
+    kw:['tienda online','tienda virtual','ecommerce','e-commerce','shopify','woocommerce','carrito','catálogo de productos','vender online','tiendanube','tienda en línea'],
+    goal:'venda de forma ordenada y sin fricción',
+    phases:[['Descubrimiento y estructura de catálogo',4],['Configuración de la plataforma y diseño',12],['Carga y optimización de productos',8],['Pagos, envíos e impuestos',6],['Páginas legales, SEO y analítica',4],['Pruebas de compra y lanzamiento',4]],
+    stack:'Shopify (la vía más rápida y estable) o WooCommerce si ya tiene WordPress',
+    route:'Montar la tienda sobre una plataforma probada (Shopify o WooCommerce) con un tema de alto rendimiento personalizado a su marca, en lugar de programar una tienda a medida. Así los pagos, envíos y la seguridad ya vienen resueltos.',
+    cut:'Arrancar con los productos más vendidos y un solo método de envío; el catálogo completo y las integraciones extra se suman después.',
+    deliver:['Tienda publicada y probada con compras reales','Pasarela de pago y envíos configurados','Productos cargados y optimizados','Páginas legales y SEO básico','Capacitación para administrar pedidos y productos'],
+    questions:['¿Cuántos productos y variantes (tallas, colores) tendrá al lanzar?','¿Qué medios de pago y de envío necesita, y en qué países vende?','¿Ya tiene fotos y descripciones de los productos?']},
+  webapp:{name:'Aplicación web / plataforma', short:'una aplicación web a medida', fit:85,
+    kw:['aplicación web','aplicacion web','app web','plataforma','saas','sistema de','software','dashboard','panel de control','portal','mvp','intranet','sistema web','gestión de','gestion de','base de datos'],
+    goal:'ordene el proceso y ahorre horas de trabajo manual',
+    phases:[['Definición de alcance y flujos de usuario',6],['Diseño de pantallas (UI/UX)',10],['Base de datos y lógica (backend)',20],['Desarrollo de la interfaz (frontend)',24],['Usuarios, permisos y seguridad',6],['Pruebas, despliegue y documentación',8]],
+    stack:'Next.js + Supabase (base de datos, usuarios y archivos) + Vercel',
+    route:'Construir un MVP funcional sobre servicios gestionados (Supabase para datos y usuarios, Vercel para publicar) en vez de montar servidores propios. Se valida primero con un prototipo clicable y después se programa solo lo que el negocio realmente usa.',
+    cut:'Primera versión con el flujo principal de punta a punta; reportes avanzados, roles adicionales e integraciones secundarias en la fase 2.',
+    deliver:['Aplicación publicada con su dominio','Código fuente y base de datos a su nombre','Usuarios y permisos configurados','Documentación técnica y manual de uso','Sesión de capacitación grabada'],
+    questions:['¿Quiénes van a usar el sistema y qué tipo de usuarios o roles existen?','¿Hoy cómo resuelve este proceso (Excel, papel, otro software) y qué es lo que más le duele?','¿Necesita conectarlo con alguna herramienta existente (facturación, CRM, pagos)?']},
+  mobile:{name:'App móvil', short:'una app móvil', fit:65,
+    kw:['app móvil','app movil','aplicación móvil','aplicacion movil','android','ios','play store','app store','flutter','react native','app para celular','aplicación para celular'],
+    goal:'acerque su servicio al bolsillo de sus clientes',
+    phases:[['Definición de alcance y flujos',8],['Diseño de pantallas',14],['Backend, usuarios y datos',22],['Desarrollo de la app',30],['Pruebas en dispositivos',8],['Publicación en tiendas',6]],
+    stack:'Expo / React Native + Supabase (o PWA instalable si no requiere funciones nativas)',
+    route:'Una sola base de código para Android e iOS con Expo/React Native, apoyada en Supabase. Si el proyecto no necesita cámara, GPS o notificaciones nativas, la opción más rápida y económica es una PWA instalable desde el navegador.',
+    cut:'Publicar primero en una plataforma (normalmente Android) con el flujo principal; la segunda plataforma y las funciones extra después.',
+    deliver:['App funcional en Android y/o iOS','Backend y panel de datos','Publicación en tiendas (con sus cuentas de desarrollador)','Código fuente a su nombre','Manual y capacitación'],
+    questions:['¿Necesita funciones nativas (cámara, GPS, notificaciones push) o podría funcionar como app web instalable?','¿Ya tiene cuentas de desarrollador en Google Play y Apple?','¿Tiene diseños, bocetos o apps de referencia?']},
+  chatbot:{name:'Chatbot / agente de IA', short:'un agente de inteligencia artificial', fit:100,
+    kw:['chatbot','chat bot','bot ','agente de ia','agente ia','asistente virtual','whatsapp','inteligencia artificial',' ia ','gpt','openai','chatgpt','claude','atención al cliente','atencion al cliente','respuestas automáticas','respuestas automaticas','manychat','agente conversacional'],
+    goal:'atienda, califique y dé seguimiento a sus clientes las 24 horas',
+    phases:[['Mapeo de conversaciones y base de conocimiento',5],['Configuración del canal (WhatsApp / web / Instagram)',4],['Construcción y entrenamiento del agente de IA',10],['Integraciones (agenda, CRM, planillas)',6],['Pruebas con casos reales y ajustes',4],['Capacitación y entrega',2]],
+    stack:'WhatsApp Cloud API (o el canal que use) + n8n + modelo de IA (Claude / OpenAI) + Google Sheets o su CRM',
+    route:'Orquestar el agente con n8n y un modelo de IA de primer nivel, alimentado con sus preguntas frecuentes, precios y políticas reales. Sin programar desde cero: flujos visuales, fáciles de mantener y con derivación a una persona cuando el caso lo requiere.',
+    cut:'Arrancar con preguntas frecuentes + calificación del cliente + derivación a humano; agenda automática y seguimiento en una segunda etapa.',
+    deliver:['Agente de IA funcionando en su canal','Base de conocimiento cargada y editable','Derivación a humano configurada','Registro de conversaciones y contactos','Manual y video de uso'],
+    questions:['¿En qué canal debe responder: WhatsApp, web, Instagram o varios?','¿Qué 10 preguntas le hacen más seguido sus clientes, y qué debe pasar cuando el bot no sabe responder?','¿Usa algún CRM, agenda o planilla donde deban guardarse los datos?']},
+  automation:{name:'Automatización de procesos', short:'una automatización de procesos', fit:95,
+    kw:['automatización','automatizacion','automatizar','n8n','zapier','make.com','integromat','integración','integracion','api','webhook','workflow','flujo automático','google sheets','scraping','sincronizar','conectar'],
+    goal:'elimine tareas repetitivas y errores manuales',
+    phases:[['Diagnóstico del proceso actual',3],['Diseño del flujo automatizado',3],['Construcción de la automatización',10],['Manejo de errores, alertas y registros',3],['Pruebas con datos reales',3],['Documentación y entrega',2]],
+    stack:'n8n (o Make / Zapier si ya los usa) conectado a sus herramientas actuales',
+    route:'Conectar las herramientas que ya usa con flujos en n8n en vez de desarrollar software nuevo. Se automatiza primero el paso que más horas consume, con alertas cuando algo falla para que nada se pierda en silencio.',
+    cut:'Automatizar primero el flujo de mayor impacto; los flujos secundarios se suman una vez que el primero funcione estable.',
+    deliver:['Automatización funcionando con sus datos reales','Alertas ante errores','Documentación del flujo','Accesos a su nombre','Sesión de entrega grabada'],
+    questions:['¿Qué herramientas intervienen hoy en el proceso (planillas, CRM, correo, formularios)?','¿Cuántas veces al día o al mes se repite esta tarea y cuánto tiempo le lleva hoy?','¿Tiene una cuenta de n8n, Make o Zapier, o la configuramos desde cero?']},
+  crm:{name:'CRM y embudo de ventas', short:'un CRM con embudo de ventas', fit:90,
+    kw:['crm','gohighlevel','highlevel','go high level','hubspot','pipedrive','kommo','embudo','funnel','pipeline','seguimiento de clientes','leads','prospectos','email marketing'],
+    goal:'no pierda ningún prospecto y cierre más ventas',
+    phases:[['Diagnóstico del proceso comercial',4],['Diseño del embudo y etapas',6],['Configuración del CRM',10],['Automatizaciones de seguimiento',6],['Migración de contactos y pruebas',4],['Capacitación del equipo',2]],
+    stack:'El CRM que ya use (HubSpot, Kommo, Pipedrive, GoHighLevel) + automatizaciones de seguimiento',
+    route:'Configurar el embudo sobre un CRM existente, con etapas claras y seguimientos automáticos por WhatsApp y correo, en lugar de desarrollar un sistema propio. Su equipo trabaja desde el primer día sobre algo estable.',
+    cut:'Primero el embudo principal y los recordatorios de seguimiento; reportes avanzados y campañas en una segunda etapa.',
+    deliver:['CRM configurado con su embudo','Seguimientos automáticos activos','Contactos importados','Tablero de métricas','Capacitación del equipo'],
+    questions:['¿Ya usa algún CRM o empezamos desde cero?','¿Cuáles son las etapas de su proceso de venta, desde el primer contacto hasta el cierre?','¿Cuántas personas del equipo van a usarlo?']},
+  social:{name:'Redes sociales y contenido', short:'la gestión de sus redes sociales', fit:70, recurring:true,
+    kw:['redes sociales','community manager','instagram','tiktok','facebook','contenido','posteos','posts','reels','calendario de contenido','social media','publicaciones','carruseles'],
+    goal:'atraiga a su cliente ideal de forma constante',
+    phases:[['Estrategia y pilares de contenido',4],['Calendario editorial del mes',3],['Producción de piezas (diseño, reels, textos)',20],['Programación y publicación',4],['Informe mensual de resultados',3]],
+    stack:'Canva + IA para guiones y video + Meta Business Suite para programar',
+    route:'Trabajar con pilares de contenido definidos y un calendario mensual aprobado por adelantado, produciendo en bloque con apoyo de IA (guiones, edición, variaciones). Usted aprueba una vez y el contenido sale solo.',
+    cut:'Empezar con una red principal y frecuencia sostenible (3 publicaciones por semana) antes de sumar más canales.',
+    deliver:['Estrategia y pilares de contenido','Calendario mensual aprobado','Piezas diseñadas y publicadas','Informe mensual con métricas y aprendizajes'],
+    questions:['¿Qué redes son prioridad y con qué frecuencia quiere publicar?','¿Tiene fotos o videos propios, o debemos producirlos?','¿Quién es su cliente ideal y qué quiere que haga después de ver el contenido?']},
+  ads:{name:'Publicidad pagada (Meta / Google Ads)', short:'sus campañas de publicidad', fit:70, recurring:true,
+    kw:['meta ads','facebook ads','instagram ads','google ads','campañas','campana','publicidad','pauta','anuncios','tráfico pago','trafico pago','tiktok ads','ppc','media buyer','trafficker'],
+    goal:'consiga clientes con un costo por resultado rentable',
+    phases:[['Auditoría y estrategia de campañas',4],['Configuración de píxel y conversiones',4],['Creativos y textos de anuncios',8],['Lanzamiento y estructura de campañas',4],['Optimización y reporte',6]],
+    stack:'Meta Ads Manager / Google Ads + píxel y API de conversiones + creativos con IA',
+    route:'Primero medir bien (píxel y eventos de conversión), luego probar pocas audiencias con varios creativos y escalar solo lo que funciona. Decisiones con datos, no con intuición.',
+    cut:'Arrancar con una sola campaña de conversión y un presupuesto de prueba antes de abrir más frentes.',
+    deliver:['Medición configurada (píxel y conversiones)','Campañas lanzadas con creativos propios','Optimización continua','Informe con costo por resultado'],
+    questions:['¿Cuál es el presupuesto mensual de inversión en anuncios (aparte de la gestión)?','¿Qué resultado concreto busca: mensajes, ventas, agendamientos?','¿Ya hizo campañas antes? ¿Qué funcionó y qué no?']},
+  seo:{name:'SEO y posicionamiento', short:'el posicionamiento de su web', fit:70,
+    kw:['seo','posicionamiento','posicionar','google my business','perfil de empresa','keywords','palabras clave','auditoría seo','primeros lugares','tráfico orgánico'],
+    goal:'aparezca cuando sus clientes lo buscan en Google',
+    phases:[['Auditoría técnica y de contenido',5],['Investigación de palabras clave',4],['Optimización on-page',8],['Perfil de empresa en Google y SEO local',4],['Informe y plan de contenidos',3]],
+    stack:'Google Search Console + Analytics + herramientas de auditoría + optimización en su CMS',
+    route:'Atacar primero los arreglos técnicos y las páginas con más potencial (victorias rápidas), y optimizar el Perfil de Empresa en Google para búsquedas locales. Es donde se ven resultados antes.',
+    cut:'Optimizar primero las 5 páginas más importantes y el perfil de Google; el plan de contenidos continúa después.',
+    deliver:['Auditoría con hallazgos priorizados','Optimizaciones aplicadas','Perfil de Google optimizado','Informe de posiciones de partida'],
+    questions:['¿Cuál es la URL del sitio y en qué plataforma está hecho?','¿Para qué búsquedas y en qué ciudades quiere aparecer?','¿Tiene acceso a Google Search Console y Analytics?']},
+  branding:{name:'Diseño de marca / gráfico', short:'el diseño de su marca', fit:50,
+    kw:['logo','logotipo','identidad visual','identidad corporativa','branding','manual de marca','diseño gráfico','diseno grafico','flyer','tarjetas','papelería','isotipo'],
+    goal:'transmita confianza y se diferencie de la competencia',
+    phases:[['Brief y referencias',2],['Propuestas de concepto',6],['Ajustes y desarrollo',4],['Manual de marca y archivos finales',4]],
+    stack:'Figma / Illustrator + entrega en todos los formatos',
+    route:'Partir de un brief corto y un tablero de referencias aprobado antes de diseñar, para que las propuestas acierten en la primera ronda.',
+    cut:'Logo y paleta primero; aplicaciones y manual completo después.',
+    deliver:['Logo en todas sus versiones','Paleta y tipografías','Manual de marca básico','Archivos editables y para web/impresión'],
+    questions:['¿Qué tres palabras deberían sentir sus clientes al ver la marca?','¿Tiene marcas de referencia que le gusten (aunque sean de otro rubro)?','¿Dónde se va a usar principalmente: redes, web, local, empaques?']},
+  video:{name:'Video y edición', short:'la producción de sus videos', fit:60,
+    kw:['video','edición de video','edicion de video','editor de video','reels','animación','animacion','motion','ugc','youtube','vsl','video promocional'],
+    goal:'capte la atención en los primeros segundos y lleve a la acción',
+    phases:[['Guion y estructura (gancho + llamada a la acción)',3],['Producción / generación de material',6],['Edición, subtítulos y música',6],['Ajustes y entrega en formatos',2]],
+    stack:'Guion con IA + edición profesional + versiones para cada red',
+    route:'Guion con gancho en los primeros 3 segundos y llamada a la acción clara, editado en formato vertical y horizontal desde el mismo material.',
+    cut:'Un video principal y sus recortes para redes antes de producir una serie.',
+    deliver:['Video final en alta calidad','Versiones vertical y horizontal','Subtítulos','Archivos del proyecto'],
+    questions:['¿Cuántos videos y de qué duración necesita?','¿Cuenta con material grabado o debemos generarlo?','¿Dónde se va a publicar el video?']},
+  copy:{name:'Redacción y copywriting', short:'la redacción de sus textos', fit:60,
+    kw:['redacción','redaccion','redactor','copywriting','copywriter','textos','artículos','articulos','blog','newsletter','emails','guiones','descripciones de producto'],
+    goal:'comunique con claridad y convenza a su cliente ideal',
+    phases:[['Investigación de cliente y tono de voz',3],['Estructura y primer borrador',6],['Revisión y optimización',3],['Entrega final',1]],
+    stack:'Investigación de cliente + redacción persuasiva + revisión SEO',
+    route:'Investigar primero cómo habla su cliente (reseñas, preguntas frecuentes, competencia) y escribir con ese lenguaje. Textos que suenan humanos y venden.',
+    cut:'Las piezas de mayor impacto primero (página principal, correo de bienvenida).',
+    deliver:['Textos finales revisados','Guía breve de tono de voz','Versiones para web y redes'],
+    questions:['¿Quién es su cliente ideal y qué objeciones suele tener?','¿Cuántas piezas y de qué extensión necesita?','¿Tiene textos actuales o una marca de referencia en tono?']}
+};
+
+// ---------- Requisitos que suman horas ----------
+const MODS = [
+  {k:'pagos', label:'integración de pagos', h:8, kw:['pago','pasarela','stripe','mercado pago','mercadopago','paypal','cobro','suscripción','suscripcion','checkout']},
+  {k:'login', label:'acceso con usuarios y contraseñas', h:8, kw:['login','inicio de sesión','registro de usuarios','usuarios','roles','perfiles de usuario','cuentas de usuario']},
+  {k:'admin', label:'panel de administración', h:10, kw:['panel admin','panel de administración','panel de administracion','administrador','backoffice','back office','dashboard']},
+  {k:'reservas', label:'reservas o agenda', h:6, kw:['reserva','agenda','agendar','turnos','citas','calendario','calendly','booking']},
+  {k:'idiomas', label:'varios idiomas', h:5, kw:['multi idioma','multiidioma','varios idiomas','bilingüe','bilingue','inglés y español','ingles y español','traducción']},
+  {k:'api', label:'integraciones con otras herramientas', h:6, kw:['api','integrar con','integración con','integracion con','conectar con','webhook','sincronizar']},
+  {k:'migracion', label:'migración de datos o contenidos', h:6, kw:['migrar','migración','migracion','pasar de','importar datos']},
+  {k:'notif', label:'notificaciones automáticas', h:4, kw:['notificaciones','notificación','recordatorios','emails automáticos','correos automáticos','push']},
+  {k:'blog', label:'blog administrable', h:3, kw:['blog']},
+  {k:'whatsapp', label:'conexión con WhatsApp', h:4, kw:['whatsapp']},
+  {k:'ia', label:'funciones con inteligencia artificial', h:8, kw:['inteligencia artificial','gpt','openai','chatgpt',' ia ','machine learning']}
+];
+const CORE = {chatbot:['whatsapp','ia','reservas','notif'], crm:['api','notif','reservas'], webapp:['login','admin'], mobile:['login'], ecommerce:['pagos'], automation:['api']};
+
+// ---------- Señales ----------
+const RED = [
+  {re:/urgente|para ayer|lo antes posible|lo más pronto|hoy mismo|para mañana|asap/i, t:'Urgencia: plazo apretado. Cobra recargo por urgencia o acota el alcance.', urg:true},
+  {re:/prueba gratis|muestra gratis|prueba sin costo|sin pago|trabajo de prueba|test gratuito/i, t:'Pide trabajo gratis de prueba. No entregues trabajo sin pago: ofrece portfolio o una llamada.'},
+  {re:/pago por resultados|a comisión|a comision|porcentaje de (las )?ventas|socio|sociedad|equity/i, t:'Quiere pagar por resultados o como socio. Riesgo alto de no cobrar.'},
+  {re:/como (amazon|uber|airbnb|mercado ?libre|netflix|rappi|instagram|facebook)|clon de|igual a (amazon|uber|airbnb)/i, t:'Compara con una plataforma gigante: el alcance real suele estar subestimado.', big:true},
+  {re:/barato|económico|economico|bajo presupuesto|poco presupuesto|precio bajo/i, t:'Prioriza precio bajo. Compite con valor y un MVP claro, no bajando tu tarifa.'},
+  {re:/muchas (revisiones|correcciones)|cambios ilimitados|revisiones ilimitadas/i, t:'Espera revisiones ilimitadas. Deja por escrito cuántas rondas incluye.'}
+];
+const GREEN = [
+  {re:/referencia|ejemplo|como (esta|este) (web|página|sitio)|inspiración|me gusta (el|la) (web|página|sitio)/i, t:'Tiene referencias: será más fácil acertar con el diseño.'},
+  {re:/largo plazo|continuidad|futuros proyectos|más proyectos|relación a largo|mensual|trabajo recurrente/i, t:'Posible relación a largo plazo: vale la pena invertir en una buena propuesta.'},
+  {re:/ya (tengo|tenemos|contamos con|cuento con)|tengo dominio|tengo hosting|cuento con|contamos con/i, t:'Ya tiene materiales: menos tiempo y menos riesgo.'},
+  {re:/fecha|plazo|entrega en|para el \d/i, t:'Define plazos: cliente organizado.'}
+];
+
+// ---------- Utilidades ----------
+const $ = s=>document.querySelector(s);
+const $$ = s=>[...document.querySelectorAll(s)];
+const T = (u,t)=> S.trato==='usted'?u:t;
+const money = n=> 'USD '+String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+const round = n=> n<300? Math.round(n/5)*5 : n<1500? Math.round(n/10)*10 : Math.round(n/50)*50;
+const norm = s=>' '+s.toLowerCase().replace(/\s+/g,' ')+' ';
+const esc = s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1800)}
+function joinList(a){return a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' y '+a[a.length-1]}
+function num(s){return parseFloat(String(s).replace(/\./g,'').replace(',','.'))}
+
+// ---------- Lectura del aviso ----------
+function parseBudget(text){
+  const t=text.replace(/ /g,' ');
+  let m=t.match(/(?:usd|us\$|\$)\s*([\d.,]+)\s*(?:-|–|a|hasta)\s*(?:usd|us\$|\$)?\s*([\d.,]+)/i);
+  if(m) return {min:num(m[1]),max:num(m[2])};
+  m=t.match(/m[aá]s de\s*(?:usd|us\$|\$)\s*([\d.,]+)/i); if(m) return {min:num(m[1]),max:0};
+  m=t.match(/menos de\s*(?:usd|us\$|\$)\s*([\d.,]+)/i); if(m) return {min:0,max:num(m[1])};
+  if(/por hora|\/hora|tarifa horaria/i.test(t)) return {hourly:true};
+  m=t.match(/presupuesto[^\d]{0,20}([\d.,]{2,})/i); if(m) return {min:num(m[1])*0.8,max:num(m[1])};
+  return null;
+}
+function parseDeadline(text){
+  const m=text.match(/(?:en|dentro de|plazo de|máximo|maximo)\s*(\d{1,3})\s*(d[ií]as|semanas?|mes(?:es)?)/i);
+  if(!m) return null;
+  const n=+m[1], u=m[2].toLowerCase();
+  return u.startsWith('d')? n : u.startsWith('s')? n*5 : n*22; // días hábiles
+}
+function detectCat(text){
+  const t=norm(text); const scores={};
+  for(const [k,c] of Object.entries(CATS)) scores[k]=c.kw.reduce((s,w)=>s+(t.includes(w)?(w.length>6?2:1):0),0);
+  const sorted=Object.entries(scores).sort((a,b)=>b[1]-a[1]);
+  return {key: sorted[0][1]>0? sorted[0][0] : 'landing', scores:sorted, confident: sorted[0][1]>0};
+}
+
+// ---------- Motor de análisis ----------
+function analyze(text, opts){
+  const t=norm(text);
+  const det=detectCat(text);
+  const catKey = opts.tipo!=='auto'? opts.tipo : det.key;
+  const cat=CATS[catKey];
+  const lines=text.split('\n').map(l=>l.trim()).filter(Boolean);
+  const title = lines[0] && lines[0].length<=120 ? lines[0] : (cat.name);
+  const words = text.trim().split(/\s+/).length;
+
+  // horas
+  let phases = cat.phases.map(p=>({name:p[0],h:p[1]}));
+  const mods=[];
+  for(const m of MODS){
+    if(m.kw.some(w=>t.includes(w))){
+      const core=(CORE[catKey]||[]).includes(m.k);
+      if(core) continue;
+      mods.push({label:m.label,h:m.h});
+    }
+  }
+  // páginas/productos explícitos
+  const pages=text.match(/(\d{1,3})\s*(páginas|paginas|secciones)/i);
+  if(pages && catKey==='landing' && +pages[1]>5) mods.push({label:`${pages[1]} páginas o secciones`, h:(+pages[1]-5)*2});
+  const prods=text.match(/(\d{2,5})\s*productos/i);
+  if(prods && catKey==='ecommerce' && +prods[1]>30) mods.push({label:`carga de ${prods[1]} productos`, h:Math.min(40,Math.round((+prods[1]-30)/8))});
+
+  // señales
+  const reds=[], greens=[], warns=[]; let urgent=false, big=false;
+  RED.forEach(r=>{ if(r.re.test(text)){reds.push(r.t); if(r.urg)urgent=true; if(r.big)big=true;} });
+  GREEN.forEach(g=>{ if(g.re.test(text)) greens.push(g.t) });
+  if(words<45) warns.push('Descripción muy breve: hay incertidumbre. Las preguntas de la propuesta son clave y se suma un colchón extra.');
+  else if(words>120) greens.push('Descripción detallada: el cliente sabe lo que quiere.');
+  if(/f[aá]cil|sencill|simple|r[aá]pido/i.test(text) && mods.length>=3) reds.push('Lo describe como «simple», pero pide varias funciones: hay que educar sobre el alcance real.');
+  if(!det.confident && opts.tipo==='auto') warns.push('No reconocí el tipo de proyecto con claridad: revisa el selector «Tipo de proyecto».');
+
+  let hours = phases.reduce((s,p)=>s+p.h,0) + mods.reduce((s,m)=>s+m.h,0);
+  let contingency = words<45 ? .15 : 0;
+  if(big) contingency += .25;
+  hours = Math.round(hours*(1+contingency));
+
+  // presupuesto
+  let budget=null;
+  if(opts.presu==='auto') budget=parseBudget(text);
+  else if(opts.presu==='hora') budget={hourly:true};
+  else if(opts.presu!=='none'){const [a,b]=opts.presu.split('-').map(Number); budget={min:a,max:b};}
+
+  const rate=+S.tarifa, risk=+S.riesgo/100, fee=+S.comision/100;
+  const priceOf = h => h*rate*(1+risk)*(urgent?1.2:1)/(1-fee);
+  const priceFull = round(priceOf(hours));
+
+  let scope='completo', offer=priceFull, offerHours=hours, budgetNote='', budgetScore=10;
+  if(budget && budget.hourly){
+    offer=null; budgetNote=`El cliente paga por hora. Oferta tu tarifa de ${money(rate/(1-fee))}/h (ya con comisión) y estima unas ${hours} horas.`; budgetScore=12;
+  } else if(budget && (budget.max||budget.min)){
+    const max=budget.max, min=budget.min;
+    if(!max){ offer=Math.max(priceFull, round(min)); budgetNote='Presupuesto abierto en la franja alta: hay margen para una propuesta completa.'; budgetScore=20; }
+    else if(priceFull<=max){
+      offer=Math.max(priceFull, round(min + (max-min)*0.35));
+      budgetNote= priceFull<min ? 'Tu estimación queda por debajo de la franja: oferta dentro del rango para no parecer poco profesional.' : 'Tu precio entra dentro del presupuesto del cliente.';
+      budgetScore=20;
+    } else if(max>=priceFull*0.6){
+      scope='enfocado'; offer=round(max); offerHours=Math.round(hours*(max/priceFull));
+      budgetNote='Tu precio completo supera un poco el presupuesto: oferta el tope de su franja con un alcance enfocado en lo esencial.'; budgetScore=13;
+    } else {
+      const mvpH=Math.round(hours*0.55), mvpP=round(priceOf(mvpH));
+      scope='mvp'; offerHours=mvpH; offer=mvpP;
+      if(mvpP<=max*1.15){ offer=Math.max(mvpP, round(max)); budgetNote='El presupuesto no alcanza para todo. Propón una primera versión (MVP) que entre en su franja y deja el resto como fase 2.'; budgetScore=6; }
+      else { budgetNote=`El presupuesto (${money(max)}) está muy por debajo del costo real, incluso para un MVP (${money(mvpP)}). Solo vale la pena si es una puerta a más trabajo.`; budgetScore=0; reds.push('Presupuesto muy por debajo del costo real del proyecto.'); }
+    }
+  } else { budgetNote='El aviso no indica presupuesto: oferta tu precio completo y justifícalo con el plan.'; }
+
+  if(scope!=='completo'){ const f=offerHours/hours; phases=phases.map(p=>({...p,h:Math.max(1,Math.round(p.h*f))})); }
+  const workH = scope==='completo'? hours : offerHours;
+  const days = Math.max(2, Math.ceil(workH/(+S.hpd)*1.2));
+  const clientDays=parseDeadline(text);
+  if(clientDays && clientDays<days){ reds.push(`El cliente pide ${clientDays} días hábiles y tu estimación es de ${days}. Negocia el plazo o acota alcance.`); }
+  else if(clientDays) greens.push(`El plazo del cliente (${clientDays} días hábiles) es compatible con tu estimación (${days}).`);
+
+  // puntuación
+  const clarity = words>120?15: words>60?9:3;
+  let score = Math.round(cat.fit*0.55 + clarity + budgetScore + greens.length*4 - reds.length*7);
+  score=Math.max(5,Math.min(100,score));
+  const verdict = score>=70 && budgetScore>=10 ? 'go' : score>=48 && budgetScore>0 ? 'maybe' : 'no';
+  const viab = reds.length>=3||budgetScore===0 ? 'Baja' : (scope!=='completo'||reds.length) ? 'Media' : 'Alta';
+
+  return {title, catKey, cat, det, phases, mods, hours, workH, contingency, urgent, big, reds, greens, warns, budget, budgetNote, priceFull, offer, scope, days, clientDays, score, verdict, viab, words, text, cliente:opts.cliente.trim()};
+}
+
+// ---------- Plan de acción por días ----------
+function planDays(A){
+  const total=A.phases.reduce((s,p)=>s+p.h,0); let acc=0; const out=[];
+  A.phases.forEach((p,i)=>{
+    const start=Math.floor(acc/total*A.days)+1; acc+=p.h;
+    let end=Math.max(start, Math.round(acc/total*A.days)); if(i===A.phases.length-1) end=A.days;
+    out.push({...p, start, end});
+  });
+  return out;
+}
+
+// ---------- Redacción de la propuesta ----------
+function buildProposal(A){
+  const c=A.cat, plan=planDays(A);
+  const saludo = A.cliente? `Hola, ${A.cliente}:` : 'Hola:';
+  const feats = A.mods.map(m=>m.label);
+  const precio = A.offer!=null? money(A.offer) : `${money(S.tarifa/(1-S.comision/100))} por hora (estimación: ${A.workH} horas)`;
+  const semanas = A.days>=10? ` (unas ${Math.ceil(A.days/5)} semanas)` : '';
+  const hitos = A.offer==null? null : A.offer>=300
+    ? [['Al iniciar', .4], ['Al aprobar la primera versión', .3], ['En la entrega final', .3]]
+    : [['Al iniciar', .5], ['En la entrega final', .5]];
+
+  let s=`${saludo}\n\n`;
+  s+=`1. PRESENTACIÓN\n`;
+  s+=`Mi nombre es ${S.nombre}, ${S.cargo} de ${S.marca}. ${S.bio}\n\n`;
+  s+=`${T('Leí con atención su','Leí con atención tu')} proyecto${A.title&&A.title!==c.name?` «${A.title}»`:''} y entiendo que ${T('necesita','necesitas')} ${c.short} que ${c.goal}${feats.length?`, con ${joinList(feats)}`:''}. `;
+  s+= A.scope==='mvp'
+    ? `${T('Le propongo','Te propongo')} empezar por una primera versión funcional, enfocada en lo que genera resultados desde el primer día, y crecer sobre una base sólida.\n\n`
+    : A.scope==='enfocado'
+    ? `${T('Le propongo','Te propongo')} un alcance enfocado en lo esencial para respetar ${T('su','tu')} presupuesto sin sacrificar calidad.\n\n`
+    : `Es exactamente el tipo de proyecto en el que nos especializamos, y ${T('le propongo','te propongo')} una forma simple y segura de hacerlo.\n\n`;
+
+  s+=`2. INVERSIÓN\n`;
+  s+=`${precio}${A.scope==='mvp'?' por la primera versión':''}. Incluye:\n`;
+  c.deliver.forEach(d=>s+=`• ${d}\n`);
+  s+=`• ${S.rondas} rondas de revisión\n• ${S.soporte} días de soporte después de la entrega\n`;
+  if(hitos){ s+=`\nPago por hitos, con los fondos protegidos por Workana:\n`; hitos.forEach(h=>s+=`• ${h[0]}: ${money(round(A.offer*h[1]))}\n`); }
+  if(A.scope==='mvp') s+=`\nLo que quede fuera de esta primera versión lo dejamos planificado como fase 2, para que ${T('decida','decidas')} con resultados en la mano.\n`;
+  s+=`\n`;
+
+  s+=`3. TIEMPO ESTIMADO DE REALIZACIÓN\n`;
+  s+=`${A.days} días hábiles${semanas} desde la confirmación y la recepción de los materiales. `;
+  s+=`${T('Recibirá','Recibirás')} avances concretos cada 48 horas, así que nunca ${T('se quedará','te quedarás')} sin saber en qué punto estamos.\n\n`;
+
+  s+=`4. CÓMO LO HARÍA\n`;
+  s+=`${c.route}\n\n`;
+  s+=`Herramientas: ${c.stack}.\n`;
+  s+=`Todo queda a ${T('su','tu')} nombre (accesos, código y cuentas): lo que construimos es 100% ${T('suyo','tuyo')}.\n\n`;
+
+  s+=`5. PREGUNTAS PARA ARRANCAR CON BUEN PIE\n`;
+  const qs=[...c.questions];
+  if(!A.clientDays) qs.push(`¿${T('Tiene','Tienes')} una fecha límite o un evento para el que necesite estar listo?`);
+  if(A.words<45) qs.push(`¿Qué resultado concreto ${T('espera','esperas')} lograr con este proyecto en los primeros 30 días?`);
+  qs.slice(0,5).forEach((q,i)=>s+=`${i+1}) ${q}\n`);
+  s+=`\n`;
+
+  s+=`6. PLAN DE ACCIÓN\n`;
+  plan.forEach(p=>s+=`• Día ${p.start===p.end?p.start:p.start+' a '+p.end}: ${p.name}\n`);
+  s+=`• Después de la entrega: ${S.soporte} días de soporte para ajustes y dudas.\n\n`;
+
+  s+=`Si ${T('le parece bien','te parece bien')}, podemos tener una videollamada breve de 15 minutos para validar estos puntos y empezar de inmediato. `;
+  s+=`Me comprometo con plazos claros, comunicación constante y un resultado que ${T('le','te')} sirva de verdad.\n\n`;
+  s+=`Quedo a la espera de ${T('su','tu')} respuesta.\n\n${S.nombre}\n${S.cargo} · ${S.marca}\n${S.web}`;
+  return s;
+}
+
+// ---------- Interfaz: resultados ----------
+// La pantalla se dibuja desde un "modelo de vista" (VM). Hay dos fuentes:
+// vmFromLocal (motor de reglas, sin IA) y vmFromAI (análisis completo hecho por Claude).
+let CURRENT=null;
+const VERD={go:['Postular ya','Buen encaje con tus servicios y un presupuesto que lo sostiene.'],maybe:['Postular con cuidado','Vale la pena, pero cuida el alcance y usa las preguntas para aclarar dudas.'],no:['Mejor pasar','Riesgo alto o presupuesto insuficiente. Postula solo si te interesa el cliente a largo plazo.']};
+const SCOPE={completo:'Alcance completo',mvp:'Primera versión (MVP)',enfocado:'Alcance enfocado'};
+function franja(A){return A.budget&&!A.budget.hourly?`Franja: ${A.budget.min?money(A.budget.min):'—'} a ${A.budget.max?money(A.budget.max):'sin tope'}. `:A.budget&&A.budget.hourly?'El cliente paga por hora. ':'Sin presupuesto indicado. ';}
+
+function vmFromLocal(A){
+  const extra = A.scope==='completo'? A.mods.map(m=>({name:m.label[0].toUpperCase()+m.label.slice(1),h:m.h,start:null,end:null})) : [];
+  return {src:'reglas', A, title:A.title, text:A.text, cliente:A.cliente,
+    verdict:A.verdict, vTitle:VERD[A.verdict][0], vMsg:VERD[A.verdict][1],
+    score:A.score, viab:A.viab, tipo:A.cat.name, scope:A.scope, offer:A.offer, days:A.days, workH:A.workH, resumen:'',
+    senales:[...A.greens.map(t=>['g',t]),...A.warns.map(t=>['w',t]),...A.reds.map(t=>['r',t])],
+    ruta:{enfoque:A.cat.route, porque:'', herramientas:A.cat.stack, recorte:A.cat.cut, riesgos:''},
+    tags:A.mods.map(m=>`${m.label} · +${m.h} h`),
+    fases:[...planDays(A),...extra],
+    totalNote:A.contingency?` (con ${Math.round(A.contingency*100)}% de colchón por incertidumbre)`:'',
+    precioNote:`${A.hours} h × ${money(S.tarifa)}/h + ${S.riesgo}% de colchón${A.urgent?' + 20% por urgencia':''}, ajustado por la comisión de Workana (${S.comision}%). Precio del alcance completo: ${money(A.priceFull)}.`,
+    budgetNote:franja(A)+A.budgetNote,
+    propuesta:buildProposal(A)};
+}
+
+function vmFromAI(A,R){
+  const cls={positiva:'g',alerta:'w',riesgo:'r'};
+  const fases=R.fases.map(f=>({name:f.nombre,h:f.horas,start:f.dia_inicio,end:f.dia_fin}));
+  return {src:'ia', A, title:A.title, text:A.text, cliente:A.cliente,
+    verdict:R.veredicto, vTitle:R.veredicto_titulo, vMsg:R.veredicto_motivo,
+    score:R.encaje, viab:R.viabilidad, tipo:R.tipo_proyecto, scope:R.alcance, offer:R.precio_usd, days:R.plazo_dias_habiles,
+    workH:fases.reduce((s,f)=>s+f.h,0), resumen:R.lo_que_realmente_necesita,
+    senales:R.senales.map(s=>[cls[s.tipo]||'w',s.texto]),
+    ruta:{enfoque:R.ruta.enfoque, porque:R.ruta.por_que_es_la_mas_facil, herramientas:R.ruta.herramientas, recorte:R.ruta.recorte_mvp, riesgos:R.ruta.riesgos_y_como_evitarlos},
+    tags:[], fases, totalNote:'',
+    precioNote:`${R.justificacion_precio} (Referencia del motor de reglas: ${money(A.priceFull)} por el alcance completo.)`,
+    budgetNote:franja(A)+R.encaje_con_presupuesto,
+    propuesta:R.propuesta};
+}
+
+function render(VM){
+  CURRENT=VM;
+  $('#vacio').classList.add('hide'); $('#out').classList.remove('hide');
+  $('#fuente').textContent = VM.src==='ia' ? `Analizado con IA (${S.model})` : 'Análisis rápido sin IA';
+  $('#fuente').className = 'tag'+(VM.src==='ia'?' ia':'');
+  $('#verdict').className='verdict '+VM.verdict;
+  $('#verdict').innerHTML=`<span class="dot"></span><div><b>${esc(VM.vTitle)}</b><p>${esc(VM.vMsg)}</p></div>`;
+  $('#kpis').innerHTML=`
+    <div class="kpi"><span>Encaje</span><b>${VM.score}/100</b><div class="meter"><i style="width:${VM.score}%"></i></div></div>
+    <div class="kpi"><span>Viabilidad</span><b>${esc(VM.viab)}</b><em>${esc(VM.tipo)}</em></div>
+    <div class="kpi"><span>Oferta sugerida</span><b>${VM.offer!=null?money(VM.offer):'Por hora'}</b><em>${SCOPE[VM.scope]||''}</em></div>
+    <div class="kpi"><span>Plazo</span><b>${VM.days} días</b><em>hábiles · ${VM.workH} h de trabajo</em></div>`;
+  $('#resumen').innerHTML = VM.resumen? `<h3>Lo que el cliente realmente necesita</h3><p>${esc(VM.resumen)}</p>` : '';
+  const ico={g:'✓',w:'!',r:'✕'};
+  $('#senales').innerHTML = VM.senales.map(([c,t])=>`<li class="${c}"><span class="i">${ico[c]}</span><span>${esc(t)}</span></li>`).join('') || `<li class="w"><span class="i">!</span><span>Sin señales destacables en el texto.</span></li>`;
+
+  const R=VM.ruta;
+  $('#ruta').innerHTML=`
+    <div class="route">${esc(R.enfoque)}</div>
+    ${R.porque?`<h3>Por qué es la ruta más fácil</h3><p>${esc(R.porque)}</p>`:''}
+    <h3>Herramientas</h3><p>${esc(R.herramientas)}</p>
+    <h3>Qué recortar si hace falta (MVP)</h3><p>${esc(R.recorte)}</p>
+    ${R.riesgos?`<h3>Riesgos y cómo evitarlos</h3><p>${esc(R.riesgos)}</p>`:''}
+    ${VM.tags.length?`<h3>Requisitos detectados que suman trabajo</h3><div class="tags">${VM.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>`:''}`;
+
+  $('#estimacion').innerHTML=`
+    <table><thead><tr><th>Fase</th><th class="n">Horas</th><th class="n">Días</th></tr></thead><tbody>
+    ${VM.fases.map(p=>`<tr><td>${esc(p.name)}</td><td class="n">${p.h}</td><td class="n">${p.start==null?'—':p.start===p.end?p.start:p.start+'–'+p.end}</td></tr>`).join('')}
+    </tbody><tfoot><tr><td>Total${VM.totalNote}</td><td class="n">${VM.workH} h</td><td class="n">${VM.days}</td></tr></tfoot></table>
+    <div class="two" style="margin-top:16px">
+      <div><h3>Cálculo del precio</h3><p class="note">${esc(VM.precioNote)}</p></div>
+      <div><h3>Frente al presupuesto del cliente</h3><p class="note">${esc(VM.budgetNote)}</p></div>
+    </div>`;
+
+  $('#cbValor').textContent = VM.offer!=null? String(Math.round(VM.offer)) : String(Math.round(S.tarifa/(1-S.comision/100)))+' /h';
+  $('#cbPlazo').textContent = `${VM.days} días`;
+  $('#propuesta').value = VM.propuesta; count();
+  $('#iaNota').textContent = VM.src==='ia' ? 'Análisis y propuesta hechos con IA. Revísala antes de enviarla.' : (S.key? '' : 'Para que la IA analice y redacte, añade tu clave de la API de Anthropic en Ajustes.');
+}
+function count(){const v=$('#propuesta').value; $('#contador').textContent=`${v.length.toLocaleString('es-ES')} caracteres · ${v.trim().split(/\s+/).length} palabras`;}
+
+// ---------- IA (Claude): análisis completo + propuesta ----------
+const servicios = ()=> `Servicios y forma de trabajar de ${S.marca}:
+- Webs y landing pages que convierten (Next.js, Framer, WordPress si el cliente ya lo usa), Perfil de Empresa en Google y SEO local.
+- WhatsApp Business automatizado y agentes de IA: atención 24/7, preguntas frecuentes, calificación de prospectos, agenda, seguimiento y derivación a humano (WhatsApp Cloud API + n8n + Claude/OpenAI).
+- Automatización de procesos con n8n (o Make/Zapier si ya los usan) e integraciones entre herramientas.
+- CRM y embudos de venta con seguimientos automáticos; sistemas de reseñas; captación con QR.
+- Apps web a medida y MVP con Next.js + Supabase + Vercel; prototipos rápidos con Lovable.
+- Contenido para redes con IA (guiones, reels, carruseles) y apoyo en publicidad.
+Filosofía: la ruta más simple que funcione. Usar plataformas y servicios gestionados antes que programar desde cero; lanzar un MVP útil y crecer por fases; todo a nombre del cliente.`;
+
+function reglasPropuesta(){
+  return `- Español neutro, trato de ${S.trato==='usted'?'usted':'tú'}, tono profesional, cálido y seguro. Frases cortas. Sin relleno ni frases genéricas de plantilla.
+- No inventes clientes, casos, cifras ni resultados pasados. Habla de cómo trabajas y de lo que el cliente va a recibir.
+- No supongas el género del cliente ni el tuyo: usa formas neutras (por ejemplo «trabajar en conjunto», no «juntas» ni «juntos»).
+- Texto plano listo para pegar en Workana (sin markdown, sin asteriscos ni almohadillas). Títulos numerados en mayúsculas y viñetas con «•».
+- Estructura obligatoria, en este orden: 1. PRESENTACIÓN (quién eres + lo que entendiste de su proyecto, con detalles concretos del aviso), 2. INVERSIÓN (precio, qué incluye, ${S.rondas} rondas de revisión, ${S.soporte} días de soporte, pago por hitos protegido por Workana: 40/30/30 si el precio es de USD 300 o más, si no 50/50), 3. TIEMPO ESTIMADO DE REALIZACIÓN (días hábiles, avances cada 48 horas), 4. CÓMO LO HARÍA (la ruta más simple y segura, y por qué es la mejor opción para el cliente), 5. PREGUNTAS (3 a 5, específicas de su aviso), 6. PLAN DE ACCIÓN (por días). Cierra invitando a una videollamada breve y firma con: ${S.nombre} / ${S.cargo} · ${S.marca} / ${S.web}.
+- Entre 300 y 450 palabras.`;
+}
+
+const ANALISIS_SCHEMA = {type:'object', additionalProperties:false,
+  required:['veredicto','veredicto_titulo','veredicto_motivo','encaje','viabilidad','tipo_proyecto','lo_que_realmente_necesita','senales','ruta','alcance','fases','precio_usd','plazo_dias_habiles','justificacion_precio','encaje_con_presupuesto','preguntas','propuesta'],
+  properties:{
+    veredicto:{type:'string',enum:['go','maybe','no']},
+    veredicto_titulo:{type:'string'},
+    veredicto_motivo:{type:'string'},
+    encaje:{type:'integer'},
+    viabilidad:{type:'string',enum:['Alta','Media','Baja']},
+    tipo_proyecto:{type:'string'},
+    lo_que_realmente_necesita:{type:'string'},
+    senales:{type:'array',items:{type:'object',additionalProperties:false,required:['tipo','texto'],properties:{tipo:{type:'string',enum:['positiva','alerta','riesgo']},texto:{type:'string'}}}},
+    ruta:{type:'object',additionalProperties:false,required:['enfoque','por_que_es_la_mas_facil','herramientas','recorte_mvp','riesgos_y_como_evitarlos'],properties:{enfoque:{type:'string'},por_que_es_la_mas_facil:{type:'string'},herramientas:{type:'string'},recorte_mvp:{type:'string'},riesgos_y_como_evitarlos:{type:'string'}}},
+    alcance:{type:'string',enum:['completo','enfocado','mvp']},
+    fases:{type:'array',items:{type:'object',additionalProperties:false,required:['nombre','horas','dia_inicio','dia_fin'],properties:{nombre:{type:'string'},horas:{type:'integer'},dia_inicio:{type:'integer'},dia_fin:{type:'integer'}}}},
+    precio_usd:{type:'integer'},
+    plazo_dias_habiles:{type:'integer'},
+    justificacion_precio:{type:'string'},
+    encaje_con_presupuesto:{type:'string'},
+    preguntas:{type:'array',items:{type:'string'}},
+    propuesta:{type:'string'}
+  }};
+
+async function llamarClaude(system,user,schema){
+  const body={model:S.model,max_tokens:16000,output_config:{effort:'medium'},fallbacks:'default',system,messages:[{role:'user',content:user}]};
+  if(schema) body.output_config.format={type:'json_schema',schema};
+  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{
+    'content-type':'application/json','x-api-key':S.key,'anthropic-version':'2026-10-21',
+    'anthropic-beta':'server-side-fallback-2026-07-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify(body)});
+  const j=await r.json();
+  if(!r.ok) throw new Error(j.error?.message||('Error '+r.status));
+  if(j.stop_reason==='refusal') throw new Error('El modelo no pudo procesar este aviso.');
+  if(j.stop_reason==='max_tokens') throw new Error('La respuesta quedó cortada. Intenta de nuevo.');
+  const txt=(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('').trim();
+  if(!txt) throw new Error('Respuesta vacía.');
+  return schema? JSON.parse(txt) : txt;
+}
+
+function analisisLocal(){
+  const text=$('#aviso').value.trim();
+  if(text.length<20){toast('Pega el aviso completo');return null;}
+  return analyze(text,{presu:$('#presu').value, tipo:$('#tipo').value, cliente:$('#cliente').value});
+}
+function runLocal(){const A=analisisLocal(); if(A){render(vmFromLocal(A)); window.scrollTo({top:0,behavior:'smooth'});}}
+
+async function analizarIA(){
+  if(!S.key){ toast('Añade tu clave de la API en Ajustes'); showView('ajustes'); $('#s_key').focus(); return; }
+  const A=analisisLocal(); if(!A) return;
+  const btn=$('#btnAnalizar'); btn.classList.add('loading'); btn.disabled=true;
+  $('#vacio').classList.add('hide'); $('#out').classList.add('hide'); $('#cargando').classList.remove('hide');
+  window.scrollTo({top:0,behavior:'smooth'});
+  const system=`Eres ${S.nombre}, ${S.cargo} de ${S.marca} (${S.web}). ${S.bio}
+${servicios()}
+
+Tu tarea: analizar un proyecto publicado en Workana como lo haría una consultora con experiencia, decidir si conviene postular, diseñar la forma más fácil, factible y realizable de hacerlo, estimar horas, precio y plazo, y redactar una propuesta convincente que transmita confianza.
+
+Criterios del análisis:
+- Lee entre líneas: qué problema de negocio hay detrás del pedido, qué no dijo el cliente y qué riesgos hay (alcance subestimado, trabajo gratis, pago por resultados, plazos irreales, presupuesto insuficiente, descripción vaga).
+- veredicto: "go" (postular ya), "maybe" (postular con cuidado) o "no" (mejor pasar). veredicto_titulo es una frase corta de 2 a 4 palabras y veredicto_motivo una o dos frases para ${S.nombre}.
+- encaje: de 0 a 100, cuánto encaja con los servicios de ${S.marca} y cuánto conviene.
+- senales: de 3 a 6, cada una "positiva", "alerta" o "riesgo", escritas para ${S.nombre} (no para el cliente).
+- ruta: la forma más simple que funcione, con herramientas concretas; qué recortar si el presupuesto no alcanza; riesgos y cómo evitarlos.
+- fases: de 4 a 7, con horas realistas y días hábiles consecutivos (empezando en el día 1, la última termina en plazo_dias_habiles). El plazo se calcula con ${S.hpd} horas productivas por día más un 20% de margen.
+- Precio: tarifa de USD ${S.tarifa}/h, más ${S.riesgo}% de colchón de riesgo, dividido por (1 - ${S.comision/100}) para cubrir la comisión de Workana; recargo del 20% si es urgente. Si el presupuesto del cliente no alcanza, propone un alcance "enfocado" o un "mvp" que entre en su franja, ajustando las horas; si el precio queda por debajo de la franja, sube hasta un punto razonable dentro de ella. Redondea el precio a un número limpio. Si el cliente paga por hora, pon precio_usd igual al total estimado.
+- encaje_con_presupuesto: una o dos frases sobre cómo queda el precio frente a lo que el cliente puede pagar.
+- preguntas: de 3 a 5, específicas del aviso, las mismas que van en la propuesta.
+
+Reglas de la propuesta (campo "propuesta"):
+${reglasPropuesta()}
+- El precio, el plazo, las fases y las preguntas de la propuesta deben coincidir exactamente con los del análisis.
+- Todos los textos en español.`;
+  const user=`AVISO DE WORKANA${A.cliente?` (el cliente se llama ${A.cliente})`:''}:
+"""
+${A.text}
+"""
+
+Presupuesto indicado: ${A.budget? (A.budget.hourly?'por hora':`USD ${A.budget.min||0} a ${A.budget.max?'USD '+A.budget.max:'sin tope'}`) : 'no indicado'}.
+
+Estimación de referencia de mi motor de reglas (puedes corregirla si el aviso lo justifica): tipo ${A.cat.name}; ${A.hours} horas para el alcance completo; precio completo ${money(A.priceFull)}; oferta sugerida ${A.offer!=null?money(A.offer):'por hora'} (${SCOPE[A.scope]}); ${A.days} días hábiles. Señales detectadas: ${[...A.greens,...A.warns,...A.reds].join(' | ')||'ninguna'}.`;
+  try{
+    const R=await llamarClaude(system,user,ANALISIS_SCHEMA);
+    render(vmFromAI(A,R)); toast('Análisis con IA listo');
+  }catch(e){
+    render(vmFromLocal(A));
+    $('#iaNota').textContent='No se pudo analizar con IA ('+e.message+'). Te muestro el análisis rápido sin IA.';
+  }finally{
+    btn.classList.remove('loading'); btn.disabled=false; $('#cargando').classList.add('hide');
+  }
+}
+
+// Reescribe solo la propuesta, manteniendo el análisis que está en pantalla
+async function redactarIA(){
+  if(!CURRENT) return;
+  if(!S.key){ toast('Añade tu clave en Ajustes'); showView('ajustes'); return; }
+  const VM=CURRENT, btn=$('#btnIA'); btn.classList.add('loading'); btn.disabled=true; $('#iaNota').textContent='Reescribiendo la propuesta…';
+  const system=`Eres ${S.nombre}, ${S.cargo} de ${S.marca} (${S.web}). ${S.bio}
+${servicios()}
+Escribes propuestas para proyectos publicados en Workana. Tu objetivo: que el cliente sienta que entendiste su problema mejor que nadie y que contigo el proyecto está en buenas manos.
+Reglas:
+${reglasPropuesta()}
+- Respeta exactamente el precio, el plazo y el plan que te doy. Escribe una versión nueva, distinta de la anterior.
+- Responde solo con la propuesta.`;
+  const user=`AVISO DEL CLIENTE${VM.cliente?' ('+VM.cliente+')':''}:
+"""
+${VM.text}
+"""
+
+ANÁLISIS:
+- Tipo: ${VM.tipo} · ${SCOPE[VM.scope]}
+- Lo que necesita: ${VM.resumen||'—'}
+- Ruta: ${VM.ruta.enfoque} ${VM.ruta.porque}
+- Herramientas: ${VM.ruta.herramientas}
+- Precio: ${VM.offer!=null?money(VM.offer):money(S.tarifa/(1-S.comision/100))+' por hora'}
+- Plazo: ${VM.days} días hábiles
+- Plan: ${VM.fases.filter(f=>f.start!=null).map(f=>`Día ${f.start===f.end?f.start:f.start+'-'+f.end}: ${f.name}`).join('; ')}
+- Señales (no las menciones literalmente): ${VM.senales.map(s=>s[1]).join(' | ')}
+
+PROPUESTA ANTERIOR (escribe una mejor):
+${$('#propuesta').value}`;
+  try{
+    const txt=await llamarClaude(system,user,null);
+    $('#propuesta').value=txt; count(); $('#iaNota').textContent='Propuesta reescrita con IA. Revísala antes de enviarla.'; toast('Propuesta lista');
+  }catch(e){ $('#iaNota').textContent='No se pudo redactar con IA: '+e.message; }
+  finally{ btn.classList.remove('loading'); btn.disabled=false; }
+}
+
+// ---------- Historial ----------
+const getH=()=>JSON.parse(store.get(LS_H)||'[]');
+const setH=h=>store.set(LS_H,JSON.stringify(h));
+const ESTADOS=['Analizado','Postulado','En conversación','Ganado','Perdido','Descartado'];
+function guardar(){
+  if(!CURRENT) return;
+  const h=getH();
+  const {A,...vm}=CURRENT; vm.propuesta=$('#propuesta').value;
+  h.unshift({id:Date.now(), fecha:new Date().toISOString().slice(0,10), titulo:CURRENT.title, tipo:CURRENT.tipo, score:CURRENT.score, oferta:CURRENT.offer, dias:CURRENT.days, ia:CURRENT.src==='ia', estado:'Postulado', aviso:CURRENT.text, propuesta:vm.propuesta, vm});
+  setH(h); toast('Guardado en el historial'); renderHist();
+}
+function renderHist(){
+  const h=getH();
+  const n=s=>h.filter(x=>x.estado===s).length;
+  const post=h.filter(x=>!['Analizado','Descartado'].includes(x.estado)).length;
+  const won=h.filter(x=>x.estado==='Ganado');
+  $('#histStats').innerHTML=`
+    <div class="kpi"><span>Analizados</span><b>${h.length}</b></div>
+    <div class="kpi"><span>Postulados</span><b>${post}</b></div>
+    <div class="kpi"><span>Ganados</span><b>${won.length}</b><em>${post?Math.round(won.length/post*100):0}% de conversión</em></div>
+    <div class="kpi"><span>Facturado</span><b>${money(won.reduce((s,x)=>s+(x.oferta||0),0))}</b></div>`;
+  if(!h.length){ $('#histTabla').innerHTML='<tr><td class="empty">Aún no guardaste ningún proyecto.</td></tr>'; return; }
+  $('#histTabla').innerHTML=`<thead><tr><th>Fecha</th><th>Proyecto</th><th>Tipo</th><th class="n">Encaje</th><th class="n">Oferta</th><th>Estado</th><th></th></tr></thead><tbody>`+
+    h.map(x=>`<tr><td>${x.fecha}</td><td>${esc(x.titulo)}</td><td><span class="pill">${esc(x.tipo)}</span>${x.ia?' <span class="pill">IA</span>':''}</td><td class="n">${x.score}</td><td class="n">${x.oferta!=null?money(x.oferta):'Por hora'}</td>
+    <td><select data-id="${x.id}" class="est">${ESTADOS.map(e=>`<option${e===x.estado?' selected':''}>${e}</option>`).join('')}</select></td>
+    <td><button class="btn sm" data-abrir="${x.id}">Abrir</button> <button class="btn sm" data-borrar="${x.id}">Borrar</button></td></tr>`).join('')+'</tbody>';
+}
+document.addEventListener('change',e=>{
+  if(e.target.classList.contains('est')){const h=getH();const x=h.find(i=>i.id==e.target.dataset.id);x.estado=e.target.value;setH(h);renderHist();}
+});
+document.addEventListener('click',e=>{
+  const ab=e.target.dataset.abrir, bo=e.target.dataset.borrar, cp=e.target.dataset.copy;
+  if(ab){const x=getH().find(i=>i.id==ab); $('#aviso').value=x.aviso; showView('analizar'); if(x.vm){render(x.vm);} else {runLocal(); $('#propuesta').value=x.propuesta; count();} window.scrollTo({top:0});}
+  if(bo && confirm('¿Borrar este proyecto del historial?')){setH(getH().filter(i=>i.id!=bo)); renderHist();}
+  if(cp){navigator.clipboard.writeText($('#'+cp).textContent); toast('Copiado');}
+});
+
+// ---------- Ajustes ----------
+const FIELDS=['nombre','cargo','marca','web','bio','trato','tarifa','hpd','riesgo','comision','rondas','soporte','key','model'];
+function loadSettings(){FIELDS.forEach(f=>$('#s_'+f).value=S[f]);}
+function saveSettings(){
+  const kk=$('#s_key').value.trim(); if(kk && !kk.startsWith('sk-ant-')){ alert('Esta clave no parece de Anthropic: las claves de la API de Anthropic empiezan con «sk-ant-». Créala en console.anthropic.com → API Keys.'); }FIELDS.forEach(f=>S[f]=$('#s_'+f).type==='number'?+$('#s_'+f).value:$('#s_'+f).value.trim()); store.set(LS_S,JSON.stringify(S)); toast(STORAGE_OK?'Ajustes guardados':'Guardado solo mientras esté abierta esta pestaña'); if(CURRENT&&CURRENT.src==='reglas') runLocal();}
+
+// ---------- Navegación y acciones ----------
+function showView(v){$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v)); $$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); if(v==='historial')renderHist();}
+$$('nav button').forEach(b=>b.onclick=()=>showView(b.dataset.v));
+Object.entries(CATS).forEach(([k,c])=>$('#tipo').insertAdjacentHTML('beforeend',`<option value="${k}">${c.name}</option>`));
+const run=()=> S.key? analizarIA() : runLocal();
+$('#btnAnalizar').onclick=analizarIA;
+$('#btnRapido').onclick=runLocal;
+$('#btnLimpiar').onclick=()=>{$('#aviso').value='';$('#cliente').value='';$('#presu').value='auto';$('#tipo').value='auto';$('#out').classList.add('hide');$('#vacio').classList.remove('hide');CURRENT=null;};
+$('#btnEjemplo').onclick=()=>{
+  $('#aviso').value=`Chatbot de WhatsApp para clínica estética
+
+Tenemos una clínica estética en Bogotá y recibimos más de 80 mensajes diarios por WhatsApp preguntando precios, horarios y disponibilidad. La recepcionista no da abasto y perdemos clientes porque respondemos tarde.
+
+Necesitamos un asistente con inteligencia artificial que responda las preguntas frecuentes, filtre a los interesados reales y les agende la cita de valoración en nuestro calendario de Google. Que avise a la recepcionista cuando alguien quiere hablar con una persona.
+
+Ya tenemos WhatsApp Business y una lista de preguntas frecuentes. Buscamos alguien para trabajar a largo plazo, porque luego queremos automatizar los recordatorios de citas.
+
+Plazo: entrega en 3 semanas.
+Presupuesto: USD 500 - 1.000`;
+  $('#cliente').value='Laura'; run();
+};
+$('#btnCopiar').onclick=()=>{navigator.clipboard.writeText($('#propuesta').value);toast('Propuesta copiada');};
+$('#btnRegen').onclick=()=>{if(CURRENT){$('#propuesta').value=CURRENT.propuesta;count();toast('Propuesta original restaurada');}};
+$('#btnTxt').onclick=()=>{const b=new Blob([$('#propuesta').value],{type:'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='propuesta-'+(CURRENT?.title||'workana').toLowerCase().replace(/[^a-z0-9áéíóúñ]+/gi,'-').slice(0,40)+'.txt';a.click();};
+$('#btnGuardar').onclick=guardar;
+$('#btnIA').onclick=redactarIA;
+$('#propuesta').oninput=count;
+$('#btnGuardarAjustes').onclick=saveSettings;
+$('#btnExport').onclick=()=>{const b=new Blob([JSON.stringify(getH(),null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='historial-workana.json';a.click();};
+$('#aviso').addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter')run();});
+loadSettings();
+// ---------- App instalable (PWA) ----------
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+let installEvt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault(); installEvt=e; $('#btnInstalar').classList.remove('hide');});
+$('#btnInstalar').onclick=async()=>{ if(!installEvt) return; installEvt.prompt(); const r=await installEvt.userChoice; if(r.outcome==='accepted'){toast('App instalada');} installEvt=null; $('#btnInstalar').classList.add('hide'); };
+window.addEventListener('appinstalled',()=>$('#btnInstalar').classList.add('hide'));
+if(!STORAGE_OK) document.body.insertAdjacentHTML('afterbegin','<div style="background:#6b5733;color:#EDEEE8;padding:10px 24px;font-size:14px;text-align:center">Este navegador no permite guardar datos aquí: tus ajustes y el historial se perderán al cerrar la pestaña. Abre la app en Chrome o Edge (doble clic en el archivo) para que se guarden.</div>');
+</script>
+</body>
+</html>
