@@ -106,6 +106,13 @@ tfoot td{font-weight:600;border:0}
 .loading .spin{display:inline-block}
 @keyframes s{to{transform:rotate(360deg)}}
 .hide{display:none!important}
+.copywrap{position:relative}
+.copywrap textarea{padding-right:56px}
+.iconcopy{position:absolute;top:10px;right:10px;width:38px;height:38px;display:flex;align-items:center;justify-content:center;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--sage);cursor:pointer}
+.iconcopy:hover{border-color:var(--sage);background:var(--bg2)}
+.iconcopy .ic-ok{display:none}
+.iconcopy.ok{background:var(--sage);color:#0C0E0D;border-color:var(--sage)}
+.iconcopy.ok .ic-ok{display:block}.iconcopy.ok .ic-copy{display:none}
 table.edit input{padding:6px 8px;border-radius:8px}
 table.edit input.num{width:76px;text-align:right}
 table.edit td{padding:5px 4px}
@@ -223,7 +230,7 @@ h2 .tag{text-transform:none;letter-spacing:0}
             <div class="copybox"><span class="note">Plazo</span><b id="cbPlazo"></b><button class="btn sm" data-copy="cbPlazo">Copiar</button></div>
           </div>
           <label for="propuesta">Texto de la propuesta</label>
-          <textarea id="propuesta"></textarea>
+          <div class="copywrap"><textarea id="propuesta"></textarea><button class="iconcopy" id="btnCopiarIcono" title="Copiar propuesta" aria-label="Copiar propuesta"><svg class="ic-copy" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ic-ok" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button></div>
           <div class="note" id="contador"></div>
           <div class="btns">
             <button class="btn pri" id="btnCopiar">Copiar propuesta</button>
@@ -1040,7 +1047,9 @@ Plazo: entrega en 3 semanas.
 Presupuesto: USD 500 - 1.000`;
   $('#cliente').value='Laura'; run();
 };
-$('#btnCopiar').onclick=()=>{navigator.clipboard.writeText($('#propuesta').value);toast('Propuesta copiada');};
+function copiarPropuesta(){ navigator.clipboard.writeText($('#propuesta').value).then(()=>{ toast('Propuesta copiada'); const b=$('#btnCopiarIcono'); b.classList.add('ok'); setTimeout(()=>b.classList.remove('ok'),1500); }).catch(()=>{ $('#propuesta').select(); toast('Pulsa Ctrl+C para copiar'); }); }
+$('#btnCopiar').onclick=copiarPropuesta;
+$('#btnCopiarIcono').onclick=copiarPropuesta;
 $('#btnRegen').onclick=()=>{if(CURRENT){$('#propuesta').value=CURRENT.propuesta;count();toast('Propuesta original restaurada');}};
 $('#btnTxt').onclick=()=>{const b=new Blob([$('#propuesta').value],{type:'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='propuesta-'+(CURRENT?.title||'workana').toLowerCase().replace(/[^a-z0-9áéíóúñ]+/gi,'-').slice(0,40)+'.txt';a.click();};
 $('#btnGuardar').onclick=guardar;
