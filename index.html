@@ -360,7 +360,7 @@ const CATS = {
     goal:'acerque su servicio al bolsillo de sus clientes',
     phases:[['Definición de alcance y flujos',8],['Diseño de pantallas',14],['Backend, usuarios y datos',22],['Desarrollo de la app',30],['Pruebas en dispositivos',8],['Publicación en tiendas',6]],
     stack:'Expo / React Native + Supabase (o PWA instalable si no requiere funciones nativas)',
-    route:'Una sola base de código para Android e iOS con Expo/React Native, apoyada en Supabase. Si el proyecto no necesita cámara, GPS o notificaciones nativas, la opción más rápida y económica es una PWA instalable desde el navegador.',
+    route:'Usar una sola base de código para Android e iOS con Expo/React Native, apoyada en Supabase. Si el proyecto no necesita cámara, GPS o notificaciones nativas, la opción más rápida y económica es una PWA instalable desde el navegador.',
     cut:'Publicar primero en una plataforma (normalmente Android) con el flujo principal; la segunda plataforma y las funciones extra después.',
     deliver:['App funcional en Android y/o iOS','Backend y panel de datos','Publicación en tiendas (con sus cuentas de desarrollador)','Código fuente a su nombre','Manual y capacitación'],
     questions:['¿Necesita funciones nativas (cámara, GPS, notificaciones push) o podría funcionar como app web instalable?','¿Ya tiene cuentas de desarrollador en Google Play y Apple?','¿Tiene diseños, bocetos o apps de referencia?']},
@@ -432,7 +432,7 @@ const CATS = {
     goal:'capte la atención en los primeros segundos y lleve a la acción',
     phases:[['Guion y estructura (gancho + llamada a la acción)',3],['Producción / generación de material',6],['Edición, subtítulos y música',6],['Ajustes y entrega en formatos',2]],
     stack:'Guion con IA + edición profesional + versiones para cada red',
-    route:'Guion con gancho en los primeros 3 segundos y llamada a la acción clara, editado en formato vertical y horizontal desde el mismo material.',
+    route:'Escribir un guion con gancho en los primeros 3 segundos y llamada a la acción clara, editado en formato vertical y horizontal desde el mismo material.',
     cut:'Un video principal y sus recortes para redes antes de producir una serie.',
     deliver:['Video final en alta calidad','Versiones vertical y horizontal','Subtítulos','Archivos del proyecto'],
     questions:['¿Cuántos videos y de qué duración necesita?','¿Cuenta con material grabado o debemos generarlo?','¿Dónde se va a publicar el video?']},
@@ -622,42 +622,38 @@ function buildProposal(A){
   const precio = A.offer!=null? money(A.offer) : `${money(S.tarifa/(1-S.comision/100))} por hora (estimación: ${A.workH} horas)`;
   const semanas = A.days>=10? ` (unas ${Math.ceil(A.days/5)} semanas)` : '';
 
+  // minúscula inicial solo en palabras comunes (no en siglas ni marcas: SEO, Next.js, Google, WhatsApp...)
+  const lc = t => { if(!t) return t; const w=t.split(/[\s,.;:()]/)[0]; return (/^[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+$/.test(w) && !/^(Google|Shopify|WhatsApp|Framer|WordPress|Canva|Meta|Figma|Expo|Supabase|Vercel|Make|Zapier|Instagram|Facebook|TikTok|Android|Claude|Lovable)$/.test(w)) ? t[0].toLowerCase()+t.slice(1) : t; };
+  const titulo = A.title && A.title!==c.name && A.title.length<=80 && !/presupuesto|usd/i.test(A.title) ? ` «${A.title}»` : '';
+  const qs=[...c.questions];
+  if(!A.clientDays) qs.push(`¿${T('Tiene','Tienes')} una fecha límite o un evento para el que necesite estar listo?`);
+  if(A.words<45) qs.push(`¿Qué resultado concreto ${T('espera','esperas')} lograr con este proyecto en los primeros 30 días?`);
+  const tramos = plan.map((p,i)=>{
+    const cuando = p.start===p.end ? `el día ${p.start}` : `del día ${p.start} al ${p.end}`;
+    return i===0 ? `${cuando} me dedico a ${lc(p.name)}` : `${cuando}, a ${lc(p.name)}`;
+  });
+  const planTxt = tramos.length>1 ? tramos.slice(0,-1).join('; ')+'; y '+tramos[tramos.length-1] : tramos[0]||'';
+
   let s=`${saludo}\n\n`;
-  s+=`1. PRESENTACIÓN\n`;
   s+=`Soy ${S.nombre}, un gusto ${T('saludarle','saludarte')}. ${S.bio}\n\n`;
-  s+=`${T('Leí con atención su','Leí con atención tu')} proyecto${A.title&&A.title!==c.name?` «${A.title}»`:''} y entiendo que ${T('necesita','necesitas')} ${c.short} que ${c.goal}${feats.length?`, con ${joinList(feats)}`:''}. `;
+  s+=`${T('Leí con atención su','Leí con atención tu')} proyecto${titulo} y entiendo que ${T('necesita','necesitas')} ${c.short} que ${c.goal}${feats.length?`, con ${joinList(feats)}`:''}. `;
   s+= A.scope==='mvp'
     ? `${T('Le propongo','Te propongo')} empezar por una primera versión funcional, enfocada en lo que genera resultados desde el primer día, y crecer sobre una base sólida.\n\n`
     : A.scope==='enfocado'
     ? `${T('Le propongo','Te propongo')} un alcance enfocado en lo esencial para respetar ${T('su','tu')} presupuesto sin sacrificar calidad.\n\n`
-    : `Es exactamente el tipo de proyecto en el que nos especializamos, y ${T('le propongo','te propongo')} una forma simple y segura de hacerlo.\n\n`;
+    : `Es justo el tipo de proyecto que más disfruto, y ${T('le propongo','te propongo')} una forma simple y segura de hacerlo.\n\n`;
 
-  s+=`2. INVERSIÓN\n`;
-  s+=`${precio}${A.scope==='mvp'?' por la primera versión':''}. Incluye:\n`;
-  c.deliver.forEach(d=>s+=`• ${d}\n`);
-  s+=`• ${S.rondas} rondas de revisión\n• ${S.soporte} días de soporte después de la entrega\n`;
-  if(A.scope==='mvp') s+=`\nLo que quede fuera de esta primera versión lo dejamos planificado como fase 2, para que ${T('decida','decidas')} con resultados en la mano.\n`;
-  s+=`\n`;
+  s+=`La inversión es de ${precio}${A.scope==='mvp'?' por esta primera versión':''}, e incluye ${joinList(c.deliver.map(lc))}, además de ${S.rondas} rondas de revisión y ${S.soporte} días de soporte después de la entrega.`;
+  if(A.scope==='mvp') s+=` Lo que quede fuera de esta primera etapa lo dejamos planificado como fase 2, para que ${T('decida','decidas')} con resultados en la mano.`;
+  s+=`\n\n`;
 
-  s+=`3. TIEMPO ESTIMADO DE REALIZACIÓN\n`;
-  s+=`${A.days} días hábiles${semanas} desde la confirmación y la recepción de los materiales. `;
-  s+=`${T('Recibirá','Recibirás')} avances concretos cada 48 horas, así que nunca ${T('se quedará','te quedarás')} sin saber en qué punto estamos.\n\n`;
+  s+=`Puedo tenerlo listo en ${A.days} días hábiles${semanas} desde la confirmación y la recepción de los materiales, y durante todo el proceso ${T('le','te')} envío avances cada 48 horas para que siempre ${T('sepa','sepas')} en qué punto estamos.\n\n`;
 
-  s+=`4. CÓMO LO HARÍA\n`;
-  s+=`${c.route}\n\n`;
-  s+=`Herramientas: ${c.stack}.\n`;
-  s+=`Todo queda a ${T('su','tu')} nombre (accesos, código y cuentas): lo que construimos es 100% ${T('suyo','tuyo')}.\n\n`;
+  s+=`¿Cómo lo haría? La idea es ${lc(c.route)} Para eso trabajo con ${lc(c.stack)}. Y algo importante: todo queda a ${T('su','tu')} nombre (accesos, código y cuentas), así que lo que construimos es 100% ${T('suyo','tuyo')}.\n\n`;
 
-  s+=`5. PREGUNTAS PARA ARRANCAR CON BUEN PIE\n`;
-  const qs=[...c.questions];
-  if(!A.clientDays) qs.push(`¿${T('Tiene','Tienes')} una fecha límite o un evento para el que necesite estar listo?`);
-  if(A.words<45) qs.push(`¿Qué resultado concreto ${T('espera','esperas')} lograr con este proyecto en los primeros 30 días?`);
-  qs.slice(0,5).forEach((q,i)=>s+=`${i+1}) ${q}\n`);
-  s+=`\n`;
+  s+=`Para arrancar con buen pie, me ayudaría mucho saber:\n${qs.slice(0,5).join('\n')}\n\n`;
 
-  s+=`6. PLAN DE ACCIÓN\n`;
-  plan.forEach(p=>s+=`• Día ${p.start===p.end?p.start:p.start+' a '+p.end}: ${p.name}\n`);
-  s+=`• Después de la entrega: ${S.soporte} días de soporte para ajustes y dudas.\n\n`;
+  s+=`Así organizaría el trabajo: ${planTxt}. Después de la entrega me quedo ${S.soporte} días ${T('acompañándole','acompañándote')} para ajustes y dudas.\n\n`;
 
   s+=`Me encantaría ser parte de este proyecto y ${T('ayudarle','ayudarte')} a hacerlo realidad. Si ${T('le','te')} surge cualquier duda, ${T('escríbame','escríbeme')} por aquí: respondo rápido y con mucho gusto.\n\n`;
   s+=`¡Gracias por ${T('su','tu')} tiempo y que ${T('tenga','tengas')} un lindo día!\n\n${T('Un saludo afectuoso','Un abrazo')},\n${S.nombre}\n${S.cargo} · ${S.marca}\n${S.web}`;
@@ -843,8 +839,8 @@ function reglasPropuesta(){
   return `- Español neutro, trato de ${S.trato==='usted'?'usted':'tú'}, tono cercano, cálido y seguro, sin perder la profesionalidad. Frases cortas. Sin relleno ni frases genéricas de plantilla.
 - No inventes clientes, casos, cifras ni resultados pasados. Habla de cómo trabajas y de lo que el cliente va a recibir.
 - No supongas el género del cliente ni el tuyo: usa formas neutras (por ejemplo «trabajar en conjunto», no «juntas» ni «juntos»).
-- Texto plano listo para pegar en Workana (sin markdown, sin asteriscos ni almohadillas). Títulos numerados en mayúsculas y viñetas con «•».
-- Estructura obligatoria, en este orden: 1. PRESENTACIÓN (saludo cálido; preséntate en primera persona y de forma cercana contando que creaste ${S.marca} y para qué, basándote en tu frase de presentación sin inventar historias ni datos; después, lo que entendiste de su proyecto, con detalles concretos del aviso), 2. INVERSIÓN (precio, qué incluye, ${S.rondas} rondas de revisión, ${S.soporte} días de soporte), 3. TIEMPO ESTIMADO DE REALIZACIÓN (días hábiles, avances cada 48 horas), 4. CÓMO LO HARÍA (la ruta más simple y segura, y por qué es la mejor opción para el cliente), 5. PREGUNTAS (3 a 5, específicas de su aviso), 6. PLAN DE ACCIÓN (por días). Cierra con una despedida amable y cercana: muestra entusiasmo genuino por el proyecto, ofrécete a resolver cualquier duda por el chat de Workana, agradece su tiempo y deséale un buen día; termina con «${S.trato==='usted'?'Un saludo afectuoso':'Un abrazo'},» y firma con: ${S.nombre} / ${S.cargo} · ${S.marca} / ${S.web}.
+- Texto plano listo para pegar en Workana (sin markdown, sin asteriscos ni almohadillas). Escribe un texto fluido y natural, en párrafos, como una carta: SIN títulos, SIN secciones numeradas, SIN mayúsculas de encabezado y sin viñetas. Une las partes con transiciones naturales. La única excepción son las preguntas: cada una en su propia línea, sin números ni viñetas.
+- Contenido obligatorio, en este orden y sin títulos: 1. PRESENTACIÓN (saludo cálido; preséntate en primera persona y de forma cercana contando que creaste ${S.marca} y para qué, basándote en tu frase de presentación sin inventar historias ni datos; después, lo que entendiste de su proyecto, con detalles concretos del aviso), 2. INVERSIÓN (precio, qué incluye, ${S.rondas} rondas de revisión, ${S.soporte} días de soporte), 3. TIEMPO ESTIMADO DE REALIZACIÓN (días hábiles, avances cada 48 horas), 4. CÓMO LO HARÍA (la ruta más simple y segura, y por qué es la mejor opción para el cliente), 5. PREGUNTAS (3 a 5, específicas de su aviso), 6. PLAN DE ACCIÓN (por días). Cierra con una despedida amable y cercana: muestra entusiasmo genuino por el proyecto, ofrécete a resolver cualquier duda por el chat de Workana, agradece su tiempo y deséale un buen día; termina con «${S.trato==='usted'?'Un saludo afectuoso':'Un abrazo'},» y firma con: ${S.nombre} / ${S.cargo} · ${S.marca} / ${S.web}.
 - En la inversión pon solo el precio y lo que incluye: no menciones forma de pago, hitos, anticipos ni porcentajes (eso lo gestiona Workana).
 - No propongas videollamadas, llamadas, reuniones ni contacto fuera de Workana: toda la comunicación es por el chat de Workana.
 - Entre 300 y 450 palabras.`;
