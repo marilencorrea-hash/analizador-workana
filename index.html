@@ -458,7 +458,7 @@ const CORE = {chatbot:['whatsapp','ia','reservas','notif'], crm:['api','notif','
 // ---------- Señales ----------
 const RED = [
   {re:/urgente|para ayer|lo antes posible|lo más pronto|hoy mismo|para mañana|asap/i, t:'Urgencia: plazo apretado. Cobra recargo por urgencia o acota el alcance.', urg:true},
-  {re:/prueba gratis|muestra gratis|prueba sin costo|sin pago|trabajo de prueba|test gratuito/i, t:'Pide trabajo gratis de prueba. No entregues trabajo sin pago: ofrece portfolio o una llamada.'},
+  {re:/prueba gratis|muestra gratis|prueba sin costo|sin pago|trabajo de prueba|test gratuito/i, t:'Pide trabajo gratis de prueba. No entregues trabajo sin pago: ofrece tu portfolio o un ejemplo de trabajo anterior.'},
   {re:/pago por resultados|a comisión|a comision|porcentaje de (las )?ventas|socio|sociedad|equity/i, t:'Quiere pagar por resultados o como socio. Riesgo alto de no cobrar.'},
   {re:/como (amazon|uber|airbnb|mercado ?libre|netflix|rappi|instagram|facebook)|clon de|igual a (amazon|uber|airbnb)/i, t:'Compara con una plataforma gigante: el alcance real suele estar subestimado.', big:true},
   {re:/barato|económico|economico|bajo presupuesto|poco presupuesto|precio bajo/i, t:'Prioriza precio bajo. Compite con valor y un MVP claro, no bajando tu tarifa.'},
@@ -613,9 +613,6 @@ function buildProposal(A){
   const feats = A.mods.map(m=>m.label);
   const precio = A.offer!=null? money(A.offer) : `${money(S.tarifa/(1-S.comision/100))} por hora (estimación: ${A.workH} horas)`;
   const semanas = A.days>=10? ` (unas ${Math.ceil(A.days/5)} semanas)` : '';
-  const hitos = A.offer==null? null : A.offer>=300
-    ? [['Al iniciar', .4], ['Al aprobar la primera versión', .3], ['En la entrega final', .3]]
-    : [['Al iniciar', .5], ['En la entrega final', .5]];
 
   let s=`${saludo}\n\n`;
   s+=`1. PRESENTACIÓN\n`;
@@ -631,7 +628,6 @@ function buildProposal(A){
   s+=`${precio}${A.scope==='mvp'?' por la primera versión':''}. Incluye:\n`;
   c.deliver.forEach(d=>s+=`• ${d}\n`);
   s+=`• ${S.rondas} rondas de revisión\n• ${S.soporte} días de soporte después de la entrega\n`;
-  if(hitos){ s+=`\nPago por hitos, con los fondos protegidos por Workana:\n`; hitos.forEach(h=>s+=`• ${h[0]}: ${money(round(A.offer*h[1]))}\n`); }
   if(A.scope==='mvp') s+=`\nLo que quede fuera de esta primera versión lo dejamos planificado como fase 2, para que ${T('decida','decidas')} con resultados en la mano.\n`;
   s+=`\n`;
 
@@ -655,9 +651,9 @@ function buildProposal(A){
   plan.forEach(p=>s+=`• Día ${p.start===p.end?p.start:p.start+' a '+p.end}: ${p.name}\n`);
   s+=`• Después de la entrega: ${S.soporte} días de soporte para ajustes y dudas.\n\n`;
 
-  s+=`Si ${T('le parece bien','te parece bien')}, podemos tener una videollamada breve de 15 minutos para validar estos puntos y empezar de inmediato. `;
+  s+=`Quedo a ${T('su','tu')} disposición para resolver cualquier duda por este chat y empezar en cuanto ${T('confirme','confirmes')}. `;
   s+=`Me comprometo con plazos claros, comunicación constante y un resultado que ${T('le','te')} sirva de verdad.\n\n`;
-  s+=`Quedo a la espera de ${T('su','tu')} respuesta.\n\n${S.nombre}\n${S.cargo} · ${S.marca}\n${S.web}`;
+  s+=`Saludos cordiales,\n\n${S.nombre}\n${S.cargo} · ${S.marca}\n${S.web}`;
   return s;
 }
 
@@ -841,7 +837,9 @@ function reglasPropuesta(){
 - No inventes clientes, casos, cifras ni resultados pasados. Habla de cómo trabajas y de lo que el cliente va a recibir.
 - No supongas el género del cliente ni el tuyo: usa formas neutras (por ejemplo «trabajar en conjunto», no «juntas» ni «juntos»).
 - Texto plano listo para pegar en Workana (sin markdown, sin asteriscos ni almohadillas). Títulos numerados en mayúsculas y viñetas con «•».
-- Estructura obligatoria, en este orden: 1. PRESENTACIÓN (quién eres + lo que entendiste de su proyecto, con detalles concretos del aviso), 2. INVERSIÓN (precio, qué incluye, ${S.rondas} rondas de revisión, ${S.soporte} días de soporte, pago por hitos protegido por Workana: 40/30/30 si el precio es de USD 300 o más, si no 50/50), 3. TIEMPO ESTIMADO DE REALIZACIÓN (días hábiles, avances cada 48 horas), 4. CÓMO LO HARÍA (la ruta más simple y segura, y por qué es la mejor opción para el cliente), 5. PREGUNTAS (3 a 5, específicas de su aviso), 6. PLAN DE ACCIÓN (por días). Cierra invitando a una videollamada breve y firma con: ${S.nombre} / ${S.cargo} · ${S.marca} / ${S.web}.
+- Estructura obligatoria, en este orden: 1. PRESENTACIÓN (quién eres + lo que entendiste de su proyecto, con detalles concretos del aviso), 2. INVERSIÓN (precio, qué incluye, ${S.rondas} rondas de revisión, ${S.soporte} días de soporte), 3. TIEMPO ESTIMADO DE REALIZACIÓN (días hábiles, avances cada 48 horas), 4. CÓMO LO HARÍA (la ruta más simple y segura, y por qué es la mejor opción para el cliente), 5. PREGUNTAS (3 a 5, específicas de su aviso), 6. PLAN DE ACCIÓN (por días). Cierra ofreciéndote a resolver cualquier duda por el chat de Workana y firma con: ${S.nombre} / ${S.cargo} · ${S.marca} / ${S.web}.
+- En la inversión pon solo el precio y lo que incluye: no menciones forma de pago, hitos, anticipos ni porcentajes (eso lo gestiona Workana).
+- No propongas videollamadas, llamadas, reuniones ni contacto fuera de Workana: toda la comunicación es por el chat de Workana.
 - Entre 300 y 450 palabras.`;
 }
 
